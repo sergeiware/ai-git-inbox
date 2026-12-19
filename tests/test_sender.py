@@ -223,6 +223,154 @@ def test_given_the_read_ref_moves_during_push_when_sent_then_it_is_not_overwritt
     assert git(clone_a, "rev-parse", read_ref) == other
 
 
+def test_given_a_contended_read_ref_update_when_sent_then_the_ref_catches_up(clone_a, remote):
+    sender = _sender(clone_a)
+    assert sender.send(_message(message_id="seed")).sent
+    git(clone_a, "update-ref", "-d", sender.read_ref)
+    lock = clone_a / ".git" / f"{sender.read_ref}.lock"
+    raced = False
+
+    def racing(args, repo, stdin=None, *, timeout_s=None):
+        nonlocal raced
+        if args[0] == "update-ref" and args[1] == sender.read_ref and not raced:
+            raced = True
+            lock.write_text("")
+            try:
+                result = run_git(args, repo, stdin, timeout_s=timeout_s)
+            finally:
+                lock.unlink()
+            assert result.rc != 0
+            return result
+        return run_git(args, repo, stdin, timeout_s=timeout_s)
+
+    message = _message(message_id="contended")
+    outcome = _sender(clone_a, runner=racing).send(message)
+    assert raced and outcome.sent
+    assert git(remote, "show", f"{REF}:{outcome.path}") == message.text.rstrip("\n")
+    assert git(clone_a, "rev-parse", sender.read_ref) == git(remote, "rev-parse", REF)
+
+
+def test_given_a_contended_post_push_update_when_sent_then_the_ref_catches_up(clone_a, remote):
+    sender = _sender(clone_a)
+    assert sender.send(_message(message_id="seed")).sent
+    lock = clone_a / ".git" / f"{sender.read_ref}.lock"
+    raced = False
+
+    def racing(args, repo, stdin=None, *, timeout_s=None):
+        nonlocal raced
+        if args[0] == "update-ref" and args[1] == sender.read_ref and not raced:
+            raced = True
+            lock.write_text("")
+            try:
+                result = run_git(args, repo, stdin, timeout_s=timeout_s)
+            finally:
+                lock.unlink()
+            assert result.rc != 0
+            return result
+        return run_git(args, repo, stdin, timeout_s=timeout_s)
+
+    message = _message(message_id="post-push")
+    outcome = _sender(clone_a, runner=racing).send(message)
+    assert raced and outcome.sent
+    assert git(remote, "show", f"{REF}:{outcome.path}") == message.text.rstrip("\n")
+    assert git(clone_a, "rev-parse", sender.read_ref) == git(remote, "rev-parse", REF)
+
+
+def test_read_ref_contention_does_not_spend_single_push_attempt(clone_a, remote):
+    sender = _sender(clone_a)
+    assert sender.send(_message(message_id="seed")).sent
+    git(clone_a, "update-ref", "-d", sender.read_ref)
+    lock = clone_a / ".git" / f"{sender.read_ref}.lock"
+    updates = pushes = fetches = 0
+
+    def racing(args, repo, stdin=None, *, timeout_s=None):
+        nonlocal updates, pushes, fetches
+        if args[0] == "push":
+            pushes += 1
+        if args[0] == "fetch":
+            fetches += 1
+        if args[0] == "update-ref" and args[1] == sender.read_ref:
+            updates += 1
+            if updates == 1:
+                lock.write_text("")
+                try:
+                    return run_git(args, repo, stdin, timeout_s=timeout_s)
+                finally:
+                    lock.unlink()
+        return run_git(args, repo, stdin, timeout_s=timeout_s)
+
+    outcome = _sender(clone_a, runner=racing, push_attempts=1).send(
+        _message(message_id="single-attempt")
+    )
+    assert outcome.sent
+    assert pushes == 1
+    assert fetches == 1
+    assert git(remote, "show", f"{REF}:{outcome.path}")
+
+
+def test_cat_file_timeout_is_not_misclassified_as_remote_tip_race(clone_a):
+    assert _sender(clone_a).send(_message(message_id="seed")).sent
+    fetches = pushes = 0
+
+    def timing_out(args, repo, stdin=None, *, timeout_s=None):
+        nonlocal fetches, pushes
+        if args[0] == "fetch":
+            fetches += 1
+        if args[0] == "push":
+            pushes += 1
+        if args[0] == "cat-file" and args[1] == "-e":
+            return GitResult(rc=124, err="git cat-file timed out")
+        return run_git(args, repo, stdin, timeout_s=timeout_s)
+
+    outcome = _sender(clone_a, runner=timing_out).send(_message(message_id="timeout"))
+    assert not outcome.sent
+    assert "timed out" in outcome.reason
+    assert pushes == 0
+    assert fetches == 2  # Initial attempt and final already-landed check.
+
+
+def test_missing_fetched_tip_retries_remote_fetch(clone_a):
+    assert _sender(clone_a).send(_message(message_id="seed")).sent
+    fetches = pushes = checks = 0
+
+    def moving(args, repo, stdin=None, *, timeout_s=None):
+        nonlocal fetches, pushes, checks
+        if args[0] == "fetch":
+            fetches += 1
+        if args[0] == "push":
+            pushes += 1
+        if args[0] == "cat-file" and args[1] == "-e":
+            checks += 1
+            if checks == 1:
+                return GitResult(rc=128, err="fatal: Not a valid object name")
+        return run_git(args, repo, stdin, timeout_s=timeout_s)
+
+    outcome = _sender(clone_a, runner=moving, push_attempts=1).send(
+        _message(message_id="tip-moved")
+    )
+    assert outcome.sent
+    assert fetches == 2
+    assert pushes == 1
+
+
+@pytest.mark.parametrize("failure", ["permission denied", "is at deadbeef but expected cafe"])
+def test_post_push_permanent_or_compare_failure_is_not_retried(clone_a, failure):
+    sender = _sender(clone_a)
+    assert sender.send(_message(message_id="seed")).sent
+    calls = 0
+
+    def racing(args, repo, stdin=None, *, timeout_s=None):
+        nonlocal calls
+        if args[0] == "update-ref" and args[1] == sender.read_ref:
+            calls += 1
+            return GitResult(rc=1, err=f"fatal: cannot lock ref '{sender.read_ref}': {failure}")
+        return run_git(args, repo, stdin, timeout_s=timeout_s)
+
+    outcome = _sender(clone_a, runner=racing).send(_message(message_id="no-point-retrying"))
+    assert outcome.sent
+    assert calls == 1
+
+
 REJECTED = GitResult(
     rc=1,
     err=f" ! [rejected]        abc -> {REF} (non-fast-forward)\nerror: failed to push some refs\n",

@@ -101,12 +101,17 @@ class _ReadRefContended(GitFailure):
     """A fetch raced another writer of the shared local read ref."""
 
 
+class _RemoteTipChanged(_ReadRefContended):
+    """The fetched remote tip changed before its commit was available."""
+
+
 _PUSH_REJECTION = re.compile(
     r"^\s*!\s+\[(rejected|remote rejected)\]\s+[^\n]+? -> \S+ \((.*)\)\s*$", re.MULTILINE
 )
 _REF_LOCK_REASON = re.compile(
     r"(?:cannot lock ref\b|failed to lock\b|reference already exists\b|is at \S+ but expected \S+)"
 )
+_REF_COMPARE_MISMATCH = re.compile(r"(?:is at \S+ but expected \S+|reference already exists)")
 _PERMANENT_REFUSAL = re.compile(
     r"\b(?:permission denied|operation not permitted|protected branch|hook declined)\b",
     re.IGNORECASE,
@@ -236,18 +241,34 @@ class InboxSender:
             ):
                 raise _ReadRefContended(reason)
             raise GitFailure(reason)
-        if self._git(["cat-file", "-e", f"{tip}^{{commit}}"]).rc != 0:
-            raise _ReadRefContended("remote ref changed before its advertised tip was fetched")
+        available = self._git(["cat-file", "-e", f"{tip}^{{commit}}"])
+        if available.rc != 0:
+            if "not a valid object name" in available.err.lower():
+                raise _RemoteTipChanged("remote ref changed before its advertised tip was fetched")
+            raise GitFailure(f"tip-check-failed ({refusal_reason(available)})")
         if update_read_ref:
-            with self._send_lock(lock_timeout_s):
-                current = self._git(["rev-parse", "--verify", "--quiet", self.read_ref])
-                if current.rc not in (0, 1):
-                    raise GitFailure(f"read-ref-failed ({refusal_reason(current)})")
-                old = current.out.strip() if current.rc == 0 else ""
-                if not old or (
-                    old != tip and self._git(["merge-base", "--is-ancestor", old, tip]).rc == 0
-                ):
-                    self._git(["update-ref", self.read_ref, tip, old])
+            for delay in (0.0, 0.05, 0.1):
+                if delay:
+                    self.sleep(delay)
+                with self._send_lock(lock_timeout_s):
+                    current = self._git(["rev-parse", "--verify", "--quiet", self.read_ref])
+                    if current.rc not in (0, 1):
+                        raise GitFailure(f"read-ref-failed ({refusal_reason(current)})")
+                    old = current.out.strip() if current.rc == 0 else ""
+                    if old and (
+                        old == tip or self._git(["merge-base", "--is-ancestor", old, tip]).rc != 0
+                    ):
+                        break
+                    updated = self._git(["update-ref", self.read_ref, tip, old])
+                    if updated.rc == 0:
+                        break
+                    reason = f"read-ref-update-failed ({refusal_reason(updated)})"
+                    if not _REF_LOCK_REASON.search(updated.err) or _PERMANENT_REFUSAL.search(
+                        updated.err
+                    ):
+                        raise GitFailure(reason)
+                    if delay == 0.1:
+                        raise _ReadRefContended(reason)
         return tip
 
     def landed_envelope(self, path: str) -> Envelope | None:
@@ -329,7 +350,15 @@ class InboxSender:
         lock_timeout_s: float = DEFAULT_SEND_LOCK_TIMEOUT_S,
     ) -> tuple[str, str, tuple[str, ...], list[str], GitResult | None]:
         """One build and push. The push is None when the rebuilt tree equals the tip's."""
-        parent = self.fetch_tip(lock_timeout_s)
+        for delay in (0.0, 0.05, 0.1):
+            if delay:
+                self.sleep(delay)
+            try:
+                parent = self.fetch_tip(lock_timeout_s)
+                break
+            except _RemoteTipChanged:
+                if delay == 0.1:
+                    raise
         if message_id and parent and (held := self._id_paths(parent, message_id, files)):
             return self._confirm_unchanged(parent, held, lock_timeout_s)
         blobs, trees = self.tip_tree(parent)
@@ -380,7 +409,32 @@ class InboxSender:
             pushed = self._git(["push", "--quiet", self.remote, f"{commit}:{self.ref}"])
         if pushed.rc == 0:
             # Git's compare-and-swap refuses to overwrite a concurrently advanced read ref.
-            self._git(["update-ref", self.read_ref, commit, parent])
+            for delay in (0.0, 0.05, 0.1):
+                if delay:
+                    self.sleep(delay)
+                updated = self._git(["update-ref", self.read_ref, commit, parent])
+                if (
+                    updated.rc == 0
+                    or not _REF_LOCK_REASON.search(updated.err)
+                    or _PERMANENT_REFUSAL.search(updated.err)
+                    or _REF_COMPARE_MISMATCH.search(updated.err)
+                ):
+                    break
+            if updated.rc != 0:
+                caught_up = False
+                if _REF_COMPARE_MISMATCH.search(updated.err):
+                    current = self._git(["rev-parse", "--verify", "--quiet", self.read_ref])
+                    if current.rc == 0:
+                        current_tip = current.out.strip()
+                        caught_up = (
+                            current_tip == commit
+                            or self._git(["merge-base", "--is-ancestor", commit, current_tip]).rc
+                            == 0
+                        )
+                if not caught_up:
+                    self.log(
+                        f"{self.log_prefix}: read-ref update deferred ({refusal_reason(updated)})"
+                    )
         return commit, parent, dropped, written, pushed
 
     def _confirm_unchanged(
@@ -582,10 +636,8 @@ class InboxSender:
                     message_id=message_id,
                     lock_timeout_s=lock_timeout_s,
                 )
-            except _ReadRefContended as exc:
-                if attempt == attempts:
-                    raise
-                reason = exc.reason
+            except _ReadRefContended:
+                raise
             else:
                 if pushed is None or pushed.rc == 0:
                     # Nothing to push after a rejection: a rival may have landed these files.
