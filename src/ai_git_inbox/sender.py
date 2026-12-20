@@ -227,6 +227,18 @@ class InboxSender:
                     pass
             return ""
         tip = listed.out.split()[0]
+        if [tip, self.ref] in [line.split() for line in listed.out.splitlines()]:
+            retained = self._git(
+                ["cat-file", "--batch-check=%(objectname) %(objecttype)"],
+                stdin=f"{self.read_ref}\n",
+            )
+            if retained.rc == 0 and retained.out.strip() == f"{tip} commit":
+                if not update_read_ref:
+                    return tip
+                with self._send_lock(lock_timeout_s):
+                    current = self._git(["rev-parse", "--verify", "--quiet", self.read_ref])
+                    if current.rc == 0 and current.out.strip() == tip:
+                        return tip
         fetched = self._git(
             ["fetch", "--quiet", "--no-write-fetch-head", "--refmap=", self.remote, self.ref]
         )

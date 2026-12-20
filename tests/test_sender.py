@@ -40,8 +40,10 @@ def _snapshot(repo: Path) -> tuple[str, bytes, str]:
     )
 
 
-def test_given_a_stalled_fetch_when_another_sender_sends_then_both_messages_land(clone_a, remote):
-    assert _sender(clone_a).send(_message(message_id="seed")).sent
+def test_given_a_stalled_fetch_when_another_sender_sends_then_both_messages_land(
+    clone_a, clone_b, remote
+):
+    assert _sender(clone_b).send(_message(message_id="seed")).sent
     entered, release = threading.Event(), threading.Event()
     results = []
 
@@ -308,8 +310,8 @@ def test_read_ref_contention_does_not_spend_single_push_attempt(clone_a, remote)
     assert git(remote, "show", f"{REF}:{outcome.path}")
 
 
-def test_cat_file_timeout_is_not_misclassified_as_remote_tip_race(clone_a):
-    assert _sender(clone_a).send(_message(message_id="seed")).sent
+def test_cat_file_timeout_is_not_misclassified_as_remote_tip_race(clone_a, clone_b):
+    assert _sender(clone_b).send(_message(message_id="seed")).sent
     fetches = pushes = 0
 
     def timing_out(args, repo, stdin=None, *, timeout_s=None):
@@ -329,8 +331,8 @@ def test_cat_file_timeout_is_not_misclassified_as_remote_tip_race(clone_a):
     assert fetches == 2  # Initial attempt and final already-landed check.
 
 
-def test_missing_fetched_tip_retries_remote_fetch(clone_a):
-    assert _sender(clone_a).send(_message(message_id="seed")).sent
+def test_missing_fetched_tip_retries_remote_fetch(clone_a, clone_b):
+    assert _sender(clone_b).send(_message(message_id="seed")).sent
     fetches = pushes = checks = 0
 
     def moving(args, repo, stdin=None, *, timeout_s=None):
