@@ -1,7 +1,7 @@
 """The `git-inbox` dialect's send, take, settle and confirm, each host step a port.
 
 A send resolves its addressees (`Recipients`), checks their machines and sessions, its sender
-and broadcast budget, renders its actions (`ActionsBody`), builds the message
+and broadcast reason validation, renders its actions (`ActionsBody`), builds the message
 (`SendMessages`), then, past a dry run, asks the `SendGuard`, journals and pushes it through
 the `Outbox`, and sends each forwarded copy the same way. Unset, each is the package's own: the
 parsed `--to`, `build_message` with no copies, the `ActionProvider`'s check, no guard, and the
