@@ -86,8 +86,6 @@ class Config:
     broadcast_reasons: tuple[str, ...] = ()
     broadcast_exempt_re_prefixes: tuple[str, ...] = ()
     broadcast_exempt_senders: tuple[str, ...] = ()
-    broadcast_window_s: int = 86400
-    broadcast_max_per_window: int = 4
     #: Set, a wildcard send with no reason names this rule (a document) and every listed reason.
     broadcast_rule_doc: str = ""
     #: Put before each config key a send refusal names, as in `[section].broadcast_reasons`.

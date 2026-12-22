@@ -44,10 +44,10 @@ journaled and reported `queued`; `watch` resends it, so do not send it again.
 `--body-file` is refused (exit 5, `body-file-unreadable`).
 
 A wildcard send (`*@host`, `*@*`) goes out as it is unless `broadcast_reasons` is set. With it
-set, a wildcard send needs `--broadcast-reason <one of them>`, and each sender may send
-`broadcast_max_per_window` of them per `broadcast_window_s`, counted in
-`<state_dir>/broadcast-sends.jsonl`. A subject starting with one of
-`broadcast_exempt_re_prefixes`, or a sender named in `broadcast_exempt_senders`, is not asked.
+set, a wildcard send needs `--broadcast-reason <one of them>` (no per-sender rate cap is enforced;
+retired `broadcast_window_s` and `broadcast_max_per_window` keys in existing configs are ignored).
+A subject starting with one of `broadcast_exempt_re_prefixes`, or a sender named in
+`broadcast_exempt_senders`, is not asked.
 
 With an `addressees` adapter (see [Ports](ports.md)), a send to a session the adapter does not
 know is refused (exit 5, `unknown-session`) unless you pass `--allow-unknown-session`.
@@ -163,7 +163,7 @@ extracted from printed, for callers that parse it:
 | 7 | a lifecycle verb refused at a named step |
 
 A refusal before any write (exit 5) includes `body-file-unreadable`, `broadcast-needs-reason`,
-`broadcast-reason-unknown`, `broadcast-budget`, `unknown-session` and, for `match`,
+`broadcast-reason-unknown`, `unknown-session` and, for `match`,
 `machine-unresolved`.
 
 ## Further reading

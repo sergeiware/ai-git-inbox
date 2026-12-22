@@ -452,22 +452,28 @@ def test_given_broadcast_reasons_when_a_wildcard_lacks_a_listed_reason_then_it_e
     assert _refs(remote) == ""
 
 
-def test_given_a_spent_broadcast_budget_when_the_sender_sends_another_wildcard_then_it_exits_5(
+def test_given_retired_budget_config_when_sending_authorized_wildcards_then_each_delivers(
     capsys, clone_a, tmp_path
 ):
-    env = _broadcast_env(tmp_path)
-    code, record = _send(capsys, clone_a, env, "--broadcast-reason", "gate", to=f"*@{HOST_B}")
-    assert (code, record["state"]) == (0, "sent")
-    ledger = tmp_path / f"state-{HOST_A}" / "broadcast-sends.jsonl"
-    row = json.loads(ledger.read_text())
-    assert (row["from"], row["id"], row["reason"]) == (
-        f"example-alpha@{HOST_A}",
-        record["id"],
-        "gate",
+    cfg_file = tmp_path / "retired-budget.toml"
+    cfg_file.write_text(
+        'broadcast_reasons = ["gate", "incident"]\n'
+        "broadcast_window_s = 86400\n"
+        "broadcast_max_per_window = 1\n",
+        encoding="utf-8",
     )
-    code, record = _send(capsys, clone_a, env, "--broadcast-reason", "gate", to=f"*@{HOST_B}")
-    assert (code, record["reason"]) == (5, "broadcast-budget")
-    assert "the limit is 1" in record["detail"]
+    env = _broadcast_env(tmp_path, AI_GIT_INBOX_CONFIG=str(cfg_file))
+    first = _send(
+        capsys, clone_a, env, "--broadcast-reason", "gate",
+        "--re", "gate-1", "--body", "first", to=f"*@{HOST_B}",
+    )
+    second = _send(
+        capsys, clone_a, env, "--broadcast-reason", "incident",
+        "--re", "incident-2", "--body", "second", to=f"*@{HOST_B}",
+    )
+    assert (first[0], first[1]["state"]) == (0, "sent")
+    assert (second[0], second[1]["state"]) == (0, "sent")
+    assert first[1]["id"] != second[1]["id"]
 
 
 @pytest.mark.parametrize(

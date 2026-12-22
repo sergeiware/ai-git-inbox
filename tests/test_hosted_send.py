@@ -95,7 +95,7 @@ def test_given_a_rule_doc_and_key_prefix_when_a_wildcard_lacks_a_reason_then_the
     assert _tip_files(remote) == []
 
 
-def test_given_a_spent_budget_and_a_key_prefix_when_a_wildcard_is_sent_then_the_limit_names_the_key(
+def test_given_retired_budget_env_when_multiple_authorized_wildcards_are_sent_then_each_delivers(
     capsys, clone_a, tmp_path
 ):
     env = _env(tmp_path, HOST_A, "example-alpha", **GIT_INBOX, **BROADCAST)
@@ -106,8 +106,8 @@ def test_given_a_spent_budget_and_a_key_prefix_when_a_wildcard_is_sent_then_the_
     code, out, _ = run(capsys, clone_a, env, *argv)
 
     assert first[0] == 0
-    assert code == 5
-    assert "the limit is 1 ([inbox].broadcast_max_per_window)" in json.loads(out)["detail"]
+    assert code == 0
+    assert json.loads(out)["sent"] is True
 
 
 HOSTED = "example-hosted"

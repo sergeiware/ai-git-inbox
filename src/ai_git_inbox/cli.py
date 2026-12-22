@@ -87,7 +87,6 @@ GIT_INBOX_LOCATE_STEP = "message"
 GIT_INBOX_BAD_ACTION = "bad-action"
 #: `parse --source main`: messages committed to the remote's main branch.
 SOURCE_MAIN = "main"
-BROADCAST_LEDGER = "broadcast-sends.jsonl"
 
 
 def dialect(config: Config) -> str:
@@ -225,54 +224,17 @@ def _body(args: argparse.Namespace) -> str:
         raise SendRefused("body-file-unreadable", f"{args.body_file}: {exc}") from exc
 
 
-def _recent_broadcasts(config: Config, sender: Address) -> int:
-    try:
-        lines = (config.state_path / BROADCAST_LEDGER).read_text(encoding="utf-8").splitlines()
-    except FileNotFoundError:
-        return 0
-    cutoff = dt.datetime.now(dt.UTC) - dt.timedelta(seconds=config.broadcast_window_s)
-    count = 0
-    for line in lines:
-        try:
-            row = json.loads(line)
-            sent = dt.datetime.fromisoformat(row["sent_at"])
-        except (ValueError, KeyError, TypeError):
-            continue
-        if row.get("from") == str(sender) and sent >= cutoff:
-            count += 1
-    return count
-
-
-def _record_broadcast(app: App, args: argparse.Namespace, sender: Address, message_id: str) -> None:
-    """Counted after the send: a kill in between lets one extra broadcast through, never refuses
-    a real one."""
-    path = app.config.state_path / BROADCAST_LEDGER
-    row = {
-        "from": str(sender),
-        "id": message_id,
-        "reason": args.broadcast_reason,
-        "sent_at": dt.datetime.now(dt.UTC).isoformat(),
-    }
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(row, sort_keys=True) + "\n")
-    except OSError as exc:
-        print(f"{args.dialect}: warning: broadcast ledger not written ({exc})", file=sys.stderr)
-
-
-def _broadcast_budget(
+def _check_broadcast(
     app: App, args: argparse.Namespace, to: tuple[Address, ...], sender: Address
-) -> bool:
-    """Whether this send counts against the sender's broadcast budget; refuses when it may not
-    go out. Only a wildcard send with `broadcast_reasons` configured is checked."""
+) -> None:
+    """Validate wildcard broadcast reason when `broadcast_reasons` is configured."""
     cfg = app.config
     if not cfg.broadcast_reasons or not any(address.is_broadcast for address in to):
-        return False
+        return
     if any(args.re.startswith(prefix) for prefix in cfg.broadcast_exempt_re_prefixes):
-        return False
+        return
     if sender.slug in cfg.broadcast_exempt_senders:
-        return False
+        return
     reasons = cfg.broadcast_reasons
     key = cfg.config_key_prefix
     if not args.broadcast_reason:
@@ -292,15 +254,6 @@ def _broadcast_budget(
             f"{args.broadcast_reason!r} is not one of {', '.join(reasons)} "
             f"({key}broadcast_reasons)",
         )
-    sent = _recent_broadcasts(cfg, sender)
-    if sent >= cfg.broadcast_max_per_window:
-        raise SendRefused(
-            "broadcast-budget",
-            f"{sender} sent {sent} wildcard message(s) in the last {cfg.broadcast_window_s} s, "
-            f"the limit is {cfg.broadcast_max_per_window} ({key}broadcast_max_per_window); "
-            "address the sessions that must act instead",
-        )
-    return True
 
 
 def _warn_addressees(warnings: Sequence[str]) -> None:
@@ -335,8 +288,8 @@ def _provider_actions(
 
 def _git_inbox_message(
     app: App, args: argparse.Namespace, hooked: hosted.SendHooks
-) -> tuple[Any, Any, Address, tuple[str, ...], bool]:
-    """`(message, resolved, sender, noted warnings, counted)` in the `git-inbox`
+) -> tuple[Any, Any, Address, tuple[str, ...]]:
+    """`(message, resolved, sender, noted warnings)` in the `git-inbox`
     CLI's order; raises `AddressError`, `SendRefused` or `ActionRefused` before any write."""
     resolved = hooked.recipients.resolve(",".join(args.to))
     to = resolved.to
@@ -360,7 +313,7 @@ def _git_inbox_message(
         noted = verdict.noted
         _warn_addressees((*noted, *verdict.warnings))
     me = hooked.identities.me()
-    counted = _broadcast_budget(app, args, to, me)
+    _check_broadcast(app, args, to, me)
     deny = read_deny_literals(Path(args.deny_pattern_file)) if args.deny_pattern_file else ()
     body = _body(args)
     entries = tuple(args.action or ())
@@ -384,7 +337,7 @@ def _git_inbox_message(
         actions=actions,
         actions_note=actions_note,
     )
-    return message, resolved, me, noted, counted
+    return message, resolved, me, noted
 
 
 def _copy_state(record: Mapping[str, Any]) -> str:
@@ -514,7 +467,7 @@ def _git_inbox_send(app: App, args: argparse.Namespace) -> int:
     """`hosted`'s send steps in the `git-inbox` CLI's order, with its records and lines."""
     hooked = hosted.send_hooks(app)
     try:
-        message, resolved, me, noted, counted = _git_inbox_message(app, args, hooked)
+        message, resolved, me, noted = _git_inbox_message(app, args, hooked)
     except AddressError as exc:
         return _refuse(args, "bad-address", str(exc))
     except SendRefused as exc:
@@ -553,10 +506,7 @@ def _git_inbox_send(app: App, args: argparse.Namespace) -> int:
             f"path {message.path}\n\n{message.text}",
         )
         return EXIT_OK
-    code = _git_inbox_deliver(app, args, hooked, message, resolved.forwards, noted)
-    if code == EXIT_OK and counted:
-        _record_broadcast(app, args, me, message.envelope.id)
-    return code
+    return _git_inbox_deliver(app, args, hooked, message, resolved.forwards, noted)
 
 
 def send_command(app: App, args: argparse.Namespace) -> int:
@@ -589,7 +539,7 @@ def send_command(app: App, args: argparse.Namespace) -> int:
     if isinstance(me, int):
         return me
     try:
-        counted = _broadcast_budget(app, args, to, me)
+        _check_broadcast(app, args, to, me)
     except SendRefused as exc:
         return _send_refused(args, exc)
     try:
@@ -665,8 +615,6 @@ def send_command(app: App, args: argparse.Namespace) -> int:
             error=True,
         )
         return EXIT_FAILED
-    if counted:
-        _record_broadcast(app, args, me, message.envelope.id)
     if result.state == STATE_SENT:
         _emit(
             args,
