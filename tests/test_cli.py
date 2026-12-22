@@ -464,12 +464,28 @@ def test_given_retired_budget_config_when_sending_authorized_wildcards_then_each
     )
     env = _broadcast_env(tmp_path, AI_GIT_INBOX_CONFIG=str(cfg_file))
     first = _send(
-        capsys, clone_a, env, "--broadcast-reason", "gate",
-        "--re", "gate-1", "--body", "first", to=f"*@{HOST_B}",
+        capsys,
+        clone_a,
+        env,
+        "--broadcast-reason",
+        "gate",
+        "--re",
+        "gate-1",
+        "--body",
+        "first",
+        to=f"*@{HOST_B}",
     )
     second = _send(
-        capsys, clone_a, env, "--broadcast-reason", "incident",
-        "--re", "incident-2", "--body", "second", to=f"*@{HOST_B}",
+        capsys,
+        clone_a,
+        env,
+        "--broadcast-reason",
+        "incident",
+        "--re",
+        "incident-2",
+        "--body",
+        "second",
+        to=f"*@{HOST_B}",
     )
     assert (first[0], first[1]["state"]) == (0, "sent")
     assert (second[0], second[1]["state"]) == (0, "sent")
