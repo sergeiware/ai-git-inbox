@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ai-git-inbox"
-version = "0.1.0"
+version = "0.1.1"
 description = "Messages between AI coding sessions on different machines, carried by git refs"
 readme = "README.md"
 license = "Apache-2.0"

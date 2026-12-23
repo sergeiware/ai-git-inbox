@@ -9,7 +9,7 @@
     {
       "name": "ai-git-inbox",
       "source": "./plugin",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "description": "Send, read and take ai-git-inbox messages from Claude Code, with a hook that shows new messages.",
       "category": "productivity",
       "keywords": ["messaging", "git", "multi-agent"]
