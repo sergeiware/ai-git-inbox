@@ -1,6 +1,6 @@
 {
   "name": "ai-git-inbox",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Send, read and take ai-git-inbox messages from Claude Code, with a hook that shows new messages.",
   "author": {
     "name": "ai-git-inbox maintainers",
