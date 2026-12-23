@@ -30,6 +30,9 @@ dev = ["pytest>=8", "pytest-xdist>=3", "ruff>=0.8"]
 [tool.hatch.build.targets.wheel]
 packages = ["src/ai_git_inbox"]
 
+[tool.hatch.build.targets.sdist]
+exclude = ["docs/evidence/**/*.png"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"
