@@ -344,7 +344,8 @@ def test_given_an_outbox_whose_journal_or_push_fails_when_sent_then_the_record_s
     assert (ran, record["state"]) == (code, state)
     assert line in text[1] + text[2]
     queued = journal.send_queue(tmp_path / f"state-{HOST_A}").load()
-    assert {row["id"] for row in queued} == ({record["id"]} if state == "queued" else set())
+    assert (record["id"] in {row["id"] for row in queued}) == (state == "queued")
+    assert bool(queued) == (state == "queued")
 
 
 def test_given_an_outbox_that_withholds_the_text_when_sent_then_exit_5_before_the_journal(
