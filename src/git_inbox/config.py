@@ -17,9 +17,9 @@ from typing import Any
 
 from platformdirs import user_state_dir
 
-CONFIG_ENV = "AI_GIT_INBOX_CONFIG"
-ENV_PREFIX = "AI_GIT_INBOX_"
-DEFAULT_CONFIG_NAME = "ai-git-inbox.toml"
+CONFIG_ENV = "GIT_INBOX_CONFIG"
+ENV_PREFIX = "GIT_INBOX_"
+DEFAULT_CONFIG_NAME = "git-inbox.toml"
 POLL_FLOOR_S = 15
 
 
@@ -27,7 +27,7 @@ POLL_FLOOR_S = 15
 class Layout:
     """Where messages and receipts live inside an inbox ref's tree."""
 
-    inbox_dir: str = ".ai-git-inbox"
+    inbox_dir: str = ".git-inbox"
     broadcast_dir: str = "_broadcast"
     receipts_dir: str = "_receipts"
     heartbeat_dir: str = "_heartbeat"
@@ -50,9 +50,9 @@ class Layout:
 class Config:
     host: str = ""
     remote: str = "origin"
-    inbox_ref_prefix: str = "refs/heads/ai-git-inbox/"
-    read_namespace: str = "refs/ai-git-inbox/"
-    inbox_dir: str = ".ai-git-inbox"
+    inbox_ref_prefix: str = "refs/heads/git-inbox/"
+    read_namespace: str = "refs/git-inbox/"
+    inbox_dir: str = ".git-inbox"
     broadcast_dir: str = "_broadcast"
     receipts_dir: str = "_receipts"
     state_dir: str = ""
@@ -68,20 +68,20 @@ class Config:
     status_deadline_s: int = 0
     send_lock_timeout_s: int = 20
     send_push_attempts: int = 6
-    send_lock_name: str = "ai-git-inbox-send"
+    send_lock_name: str = "git-inbox-send"
     put_timeout_s: int = 300
     receipts: bool = True
     delivery: tuple[str, ...] = ("hook",)
     allow_senders: tuple[str, ...] = ("*",)
     machines: tuple[str, ...] = ()
-    commit_subject_prefix: str = "ai-git-inbox"
+    commit_subject_prefix: str = "git-inbox"
     #: Put before `receipts: <n>` in a receipt commit's subject; empty writes `receipts: <n>`.
     receipts_subject_prefix: str = ""
     commit_trailers: tuple[str, ...] = ()
     domain: str = "unclassified"
-    #: The CLI's output: `ai-git-inbox`, or `git-inbox` for the records, lines and program name of
-    #: the CLI this package was extracted from (see docs/user-guide.md § Output dialects).
-    cli_dialect: str = "ai-git-inbox"
+    #: The CLI's output: `plain`, or `hosted` for the records and lines of the CLI
+    #: this package was extracted from (see docs/user-guide.md § Output dialects).
+    cli_dialect: str = "plain"
     #: A wildcard send needs `--broadcast-reason`, one of these; empty means no reason is asked.
     broadcast_reasons: tuple[str, ...] = ()
     broadcast_exempt_re_prefixes: tuple[str, ...] = ()
@@ -97,7 +97,7 @@ class Config:
     #: and never read for receipts; each source is named by the ref's last segment.
     find_also: tuple[str, ...] = ()
     #: When the inbox fetch failed, a lookup by id also reads the remote-tracking copies a plain
-    #: `git fetch` keeps under `refs/remotes/<remote>/<inbox ref prefix>` (the `git-inbox` dialect).
+    #: `git fetch` keeps under `refs/remotes/<remote>/<inbox ref prefix>` (the `hosted` dialect).
     tracking_fallback: bool = False
     #: Read files under a registered session's or the broadcast directory before the rest.
     read_local_first: bool = False
@@ -131,7 +131,7 @@ class Config:
 
     @property
     def state_path(self) -> Path:
-        return Path(self.state_dir) if self.state_dir else Path(user_state_dir("ai-git-inbox"))
+        return Path(self.state_dir) if self.state_dir else Path(user_state_dir("git-inbox"))
 
     @property
     def read_timeout_s(self) -> float:

@@ -51,10 +51,10 @@ jobs:
       - name: Check the built files carry the tag's version and install
         run: |
           version="${GITHUB_REF_NAME#v}"
-          test -f "dist/ai_git_inbox-${version}-py3-none-any.whl"
-          test -f "dist/ai_git_inbox-${version}.tar.gz"
-          uv tool install "dist/ai_git_inbox-${version}-py3-none-any.whl"
-          ai-git-inbox --help
+          test -f "dist/git_inbox-${version}-py3-none-any.whl"
+          test -f "dist/git_inbox-${version}.tar.gz"
+          uv tool install "dist/git_inbox-${version}-py3-none-any.whl"
+          git-inbox --help
       - uses: actions/upload-artifact@v4
         with:
           name: dist
@@ -65,7 +65,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/ai-git-inbox
+      url: https://pypi.org/p/git-inbox
     permissions:
       id-token: write
     steps:

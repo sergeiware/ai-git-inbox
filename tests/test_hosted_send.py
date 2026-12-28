@@ -1,4 +1,4 @@
-"""The `git-inbox` dialect's send, driven as a host embeds it: build the `App`, set the ports it
+"""The `hosted` dialect's send, driven as a host embeds it: build the `App`, set the ports it
 supplies, and run `send`, against clones of a local bare remote."""
 
 from __future__ import annotations
@@ -11,11 +11,11 @@ from conftest import git
 from test_cli import BETA, GIT_INBOX, HOST_A, HOST_B, _env, run
 from test_hosted_lifecycle import _app, _run
 
-from ai_git_inbox import hosted, journal
-from ai_git_inbox.address import parse_address
-from ai_git_inbox.envelope import build_message, parse_action
-from ai_git_inbox.ports import ActionRefused, AddresseeVerdict, Resolved
-from ai_git_inbox.sender import SendOutcome
+from git_inbox import hosted, journal
+from git_inbox.address import parse_address
+from git_inbox.envelope import build_message, parse_action
+from git_inbox.ports import ActionRefused, AddresseeVerdict, Resolved
+from git_inbox.sender import SendOutcome
 
 SEND = ("send", "--to", BETA, "--re", "hi", "--body", "hello")
 OUTCOME_KEYS = {
@@ -33,7 +33,7 @@ OUTCOME_KEYS = {
 
 
 def _tip_files(remote, host: str = HOST_A) -> list[str]:
-    ref = f"refs/heads/ai-git-inbox/{host}"
+    ref = f"refs/heads/git-inbox/{host}"
     if not git(remote, "for-each-ref", ref):
         return []
     return git(remote, "ls-tree", "-r", "--name-only", ref).splitlines()
@@ -52,16 +52,16 @@ def test_given_the_git_inbox_dialect_when_sent_then_the_send_outcome_prints_and_
     assert set(record) == OUTCOME_KEYS
     assert record["sent"] is True and record["recipients"] == BETA
     assert record["path"] in _tip_files(remote)
-    assert record["verify"] == f"git show origin/ai-git-inbox/{HOST_A}:{record['path']}"
+    assert record["verify"] == f"git show origin/git-inbox/{HOST_A}:{record['path']}"
     assert text_out.startswith("sent ") and f" -> {BETA}; verify: git show " in text_out
     assert journal.send_queue(tmp_path / f"state-{HOST_A}").load() == []
 
 
 BROADCAST = {
-    "AI_GIT_INBOX_BROADCAST_REASONS": "gate,incident",
-    "AI_GIT_INBOX_BROADCAST_MAX_PER_WINDOW": "1",
-    "AI_GIT_INBOX_BROADCAST_RULE_DOC": "messaging.md § Wildcards",
-    "AI_GIT_INBOX_CONFIG_KEY_PREFIX": "[inbox].",
+    "GIT_INBOX_BROADCAST_REASONS": "gate,incident",
+    "GIT_INBOX_BROADCAST_MAX_PER_WINDOW": "1",
+    "GIT_INBOX_BROADCAST_RULE_DOC": "messaging.md § Wildcards",
+    "GIT_INBOX_CONFIG_KEY_PREFIX": "[inbox].",
 }
 
 

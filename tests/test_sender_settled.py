@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from ai_git_inbox import receipts
-from ai_git_inbox import state as rs
+from git_inbox import receipts
+from git_inbox import state as rs
 
 MESSAGE_ID = "2026-01-02T0304Z-example-alpha-example-host-a-0a1b"
 RECIPIENT = "example-beta@example-host-b"

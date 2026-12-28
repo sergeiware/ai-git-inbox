@@ -2,7 +2,7 @@
 # documentation, empty-template, synthetic-fixture. tests/test_public_tree_clean.py enforces it.
 
 [[entry]]
-path = "src/ai_git_inbox/**"
+path = "src/git_inbox/**"
 class = "package-source"
 
 [[entry]]

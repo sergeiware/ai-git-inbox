@@ -1,6 +1,6 @@
 """The `MessageStore` conformance suite. Any store adapter runs it by subclassing.
 
-    from ai_git_inbox.testing.conformance import StoreConformance, StorePair
+    from git_inbox.testing.conformance import StoreConformance, StorePair
 
     class TestMyStore(StoreConformance):
         def make_pair(self, tmp_path):
@@ -17,10 +17,10 @@ import datetime as dt
 from dataclasses import dataclass
 from pathlib import Path
 
-from ai_git_inbox import state as rs
-from ai_git_inbox.address import Address
-from ai_git_inbox.envelope import Action, Message, build_message
-from ai_git_inbox.ports import MessageStore, NotFound
+from git_inbox import state as rs
+from git_inbox.address import Address
+from git_inbox.envelope import Action, Message, build_message
+from git_inbox.ports import MessageStore, NotFound
 
 LIFECYCLE_EVENTS = (rs.EVENT_READ, rs.EVENT_TAKEN, rs.EVENT_CONFIRMED, rs.EVENT_EXPIRED)
 

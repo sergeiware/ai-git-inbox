@@ -12,11 +12,11 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
-from ai_git_inbox import state as rs
-from ai_git_inbox.address import WILDCARD, Address
-from ai_git_inbox.envelope import Action, Envelope, EnvelopeError, parse_action
-from ai_git_inbox.ports import MessageStore, NotFound, PortMissing, Ports, StoredMessage
-from ai_git_inbox.store import addressed_to
+from git_inbox import state as rs
+from git_inbox.address import WILDCARD, Address
+from git_inbox.envelope import Action, Envelope, EnvelopeError, parse_action
+from git_inbox.ports import MessageStore, NotFound, PortMissing, Ports, StoredMessage
+from git_inbox.store import addressed_to
 
 STEP_TIP = "tip"
 STEP_RECIPIENT = "recipient"

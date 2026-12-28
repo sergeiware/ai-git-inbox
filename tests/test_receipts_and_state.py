@@ -8,13 +8,13 @@ from pathlib import Path
 import pytest
 from conftest import git
 
-from ai_git_inbox import receipts
-from ai_git_inbox import state as rs
-from ai_git_inbox.gitrun import GitResult, run_git
-from ai_git_inbox.sender import InboxSender
+from git_inbox import receipts
+from git_inbox import state as rs
+from git_inbox.gitrun import GitResult, run_git
+from git_inbox.sender import InboxSender
 
 MESSAGE_ID = "2026-01-02T0304Z-example-alpha-example-host-a-0a1b"
-REF = "refs/heads/ai-git-inbox/example-host-b"
+REF = "refs/heads/git-inbox/example-host-b"
 
 
 def _record(event: str = rs.EVENT_READ, at: str = "2026-01-02T03:05:00Z") -> rs.RecipientRecord:
@@ -38,7 +38,7 @@ def test_given_a_receipt_when_committed_then_it_lands_at_the_day_bucket_path(
     clone_b, remote, tmp_path
 ):
     outcome = _writer(clone_b, tmp_path / "state").commit([_record()])
-    path = f".ai-git-inbox/_receipts/2026-01-02/{MESSAGE_ID}/example-beta@example-host-b.read.json"
+    path = f".git-inbox/_receipts/2026-01-02/{MESSAGE_ID}/example-beta@example-host-b.read.json"
     assert outcome.ok and outcome.committed == (path,)
     stored = json.loads(git(remote, "show", f"{REF}:{path}"))
     assert stored["schema"] == rs.SCHEMA and stored["event"] == "read"

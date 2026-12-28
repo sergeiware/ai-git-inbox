@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from ai_git_inbox import envelope as env
-from ai_git_inbox.address import Address, AddressError, parse_address, parse_addresses
-from ai_git_inbox.config import Layout
+from git_inbox import envelope as env
+from git_inbox.address import Address, AddressError, parse_address, parse_addresses
+from git_inbox.config import Layout
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "synthetic"
 LEGACY_LAYOUT = Layout(inbox_dir="notes/inbox")
@@ -207,7 +207,7 @@ def test_given_no_id_when_built_then_the_id_follows_the_stamp_pattern_and_the_pa
     assert re.fullmatch(
         r"2026-01-02T0304Z-example-alpha-example-host-a-[0-9a-f]{4}", message.envelope.id
     )
-    assert message.path == ".ai-git-inbox/example-beta/2026-01-02T030405Z-from-example-alpha.md"
+    assert message.path == ".git-inbox/example-beta/2026-01-02T030405Z-from-example-alpha.md"
 
 
 def test_given_an_explicit_id_and_several_recipients_when_built_then_the_header_carries_it():
@@ -221,7 +221,7 @@ def test_given_an_explicit_id_and_several_recipients_when_built_then_the_header_
     )
     assert message.envelope.id == "custom-1"
     assert "\nID: custom-1\n" in message.text
-    assert message.path.startswith(".ai-git-inbox/_broadcast/")
+    assert message.path.startswith(".git-inbox/_broadcast/")
 
 
 def test_given_a_direct_and_a_broadcast_entry_when_matched_then_the_direct_wins():

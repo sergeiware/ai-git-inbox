@@ -15,16 +15,16 @@ from types import SimpleNamespace
 import pytest
 from conftest import git
 
-from ai_git_inbox import config as cfg
-from ai_git_inbox import journal, receipts
-from ai_git_inbox import state as rs
-from ai_git_inbox.gitrun import GitResult, run_git
-from ai_git_inbox.sender import InboxSender
-from ai_git_inbox.store import GitStore
+from git_inbox import config as cfg
+from git_inbox import journal, receipts
+from git_inbox import state as rs
+from git_inbox.gitrun import GitResult, run_git
+from git_inbox.sender import InboxSender
+from git_inbox.store import GitStore
 
 MESSAGE_ID = "2026-01-02T0304Z-example-alpha-example-host-a-0a1b"
 RECIPIENT = "example-beta@example-host-b"
-REF = "refs/heads/ai-git-inbox/example-host-b"
+REF = "refs/heads/git-inbox/example-host-b"
 BOUND_S = 0.15
 UNBOUNDED_S = 5.0
 
@@ -102,7 +102,7 @@ def test_given_a_held_lock_when_a_commit_waits_past_its_bound_then_it_refuses_na
                 import os
                 import sys
                 from pathlib import Path
-                from ai_git_inbox import receipts
+                from git_inbox import receipts
                 pending = receipts.PendingReceipts(Path({str(state / journal.RECEIPTS_PENDING)!r}))
                 with pending.locked(holder="stuck-notifier"):
                     print(os.getpid(), flush=True)
@@ -272,7 +272,7 @@ def test_given_a_pending_file_with_a_torn_multibyte_tail_when_loaded_then_the_wh
 def test_given_a_receipts_subject_prefix_when_a_receipt_is_put_then_the_commit_subject_carries_it(
     clone_b, remote, tmp_path, toml, subject
 ):
-    config_file = tmp_path / "ai-git-inbox.toml"
+    config_file = tmp_path / "git-inbox.toml"
     config_file.write_text(
         f'host = "example-host-b"\nstate_dir = "{(tmp_path / "state").as_posix()}"\n{toml}',
         encoding="utf-8",

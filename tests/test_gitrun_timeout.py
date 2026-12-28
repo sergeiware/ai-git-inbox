@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from ai_git_inbox.gitrun import TIMEOUT_RC, run_git
+from git_inbox.gitrun import TIMEOUT_RC, run_git
 
 
 def test_given_a_git_child_outliving_the_timeout_when_the_call_times_out_then_it_is_stopped_too(

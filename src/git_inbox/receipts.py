@@ -25,11 +25,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ai_git_inbox import state as rs
-from ai_git_inbox.config import Layout
-from ai_git_inbox.envelope import DEFAULT_LAYOUT, receipt_day
-from ai_git_inbox.journal import DEFAULT_HOLDER, RECEIPTS_PENDING, LockBusy, Spool
-from ai_git_inbox.sender import InboxSender
+from git_inbox import state as rs
+from git_inbox.config import Layout
+from git_inbox.envelope import DEFAULT_LAYOUT, receipt_day
+from git_inbox.journal import DEFAULT_HOLDER, RECEIPTS_PENDING, LockBusy, Spool
+from git_inbox.sender import InboxSender
 
 RUNG = rs.RUNG_GIT_INBOX
 _SAFE_SEGMENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ai_git_inbox.ports import ActionCheck, ActionSettle, AddresseeVerdict
+from git_inbox.ports import ActionCheck, ActionSettle, AddresseeVerdict
 
 BEHAVIOUR: dict[str, str] = {}
 TAKEN: dict[str, str] = {}

@@ -18,6 +18,6 @@ A list is de-duplicated in order. An empty list, an empty entry or any other for
 with exit 5. When one list names a session directly and also covers it with a `*@<host>` entry,
 the session gets one `direct` notice and the others on that host get `broadcast` notices.
 
-`ai-git-inbox match --to <list> --machine <host> --live <a,b>` shows what a list reaches.
+`git-inbox match --to <list> --machine <host> --live <a,b>` shows what a list reaches.
 
 A sender is always one session on one host, never `*`.

@@ -13,19 +13,19 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ai_git_inbox import receipts as rc
-from ai_git_inbox import state as rs
-from ai_git_inbox.address import NAME_RE, WILDCARD, Address
-from ai_git_inbox.config import Config
-from ai_git_inbox.envelope import (
+from git_inbox import receipts as rc
+from git_inbox import state as rs
+from git_inbox.address import NAME_RE, WILDCARD, Address
+from git_inbox.config import Config
+from git_inbox.envelope import (
     EnvelopeError,
     Message,
     file_stamp,
     is_message_path,
     parse_envelope,
 )
-from ai_git_inbox.gitrun import GitRunner, refusal_reason, run_git
-from ai_git_inbox.ports import (
+from git_inbox.gitrun import GitRunner, refusal_reason, run_git
+from git_inbox.ports import (
     STATE_SENT,
     STATE_UNSENT,
     Capabilities,
@@ -35,7 +35,7 @@ from ai_git_inbox.ports import (
     StoredMessage,
     StoreReadError,
 )
-from ai_git_inbox.sender import InboxSender
+from git_inbox.sender import InboxSender
 
 STORE_NAME = "git"
 #: Blobs one `git cat-file --batch` call reads.

@@ -11,15 +11,15 @@ from pathlib import Path
 import pytest
 from conftest import git
 
-from ai_git_inbox import envelope as env
-from ai_git_inbox.address import Address
-from ai_git_inbox.gitrun import REFUSAL_REASON_MAX, GitResult, refusal_reason, run_git
-from ai_git_inbox.sender import InboxSender
+from git_inbox import envelope as env
+from git_inbox.address import Address
+from git_inbox.gitrun import REFUSAL_REASON_MAX, GitResult, refusal_reason, run_git
+from git_inbox.sender import InboxSender
 
 ALPHA = Address("example-alpha", "example-host-a")
 BETA = Address("example-beta", "example-host-b")
 NOW = dt.datetime(2026, 1, 2, 3, 4, 5, tzinfo=dt.UTC)
-REF = "refs/heads/ai-git-inbox/example-host-a"
+REF = "refs/heads/git-inbox/example-host-a"
 
 
 def _message(body: str = "hello", now: dt.datetime = NOW, **kwargs) -> env.Message:
@@ -91,12 +91,12 @@ def test_given_a_message_when_sent_then_it_lands_on_the_host_ref_and_the_checkou
     assert _snapshot(clone_a) == before
     assert git(remote, "rev-parse", REF) == outcome.commit
     assert git(remote, "log", "-1", "--format=%B", REF).splitlines() == [
-        f"ai-git-inbox: {outcome.id}",
+        f"git-inbox: {outcome.id}",
         "",
         "Reviewed-by: nobody",
     ]
     assert git(remote, "show", f"{REF}:{outcome.path}") == _message().text.rstrip("\n")
-    assert outcome.verify == f"git show origin/ai-git-inbox/example-host-a:{outcome.path}"
+    assert outcome.verify == f"git show origin/git-inbox/example-host-a:{outcome.path}"
 
 
 def test_given_a_file_past_retention_when_a_send_runs_then_the_tip_drops_it_and_the_parent_keeps_it(
@@ -208,7 +208,7 @@ def test_given_a_rival_push_races_the_first_attempt_when_sent_then_it_refetches_
 def test_given_the_read_ref_moves_during_push_when_sent_then_it_is_not_overwritten(clone_a):
     assert _sender(clone_a).send(_message()).sent
     other = git(clone_a, "rev-parse", "HEAD")
-    read_ref = "refs/ai-git-inbox/example-host-a"
+    read_ref = "refs/git-inbox/example-host-a"
 
     def racing(args, repo, stdin=None, *, timeout_s=None):
         result = run_git(args, repo, stdin, timeout_s=timeout_s)
@@ -499,17 +499,17 @@ def test_given_the_named_lock_held_past_the_wait_bound_when_sent_then_it_is_refu
 def test_given_a_config_lock_name_when_the_store_builds_its_sender_then_it_locks_that_name(
     tmp_path, clone_a
 ):
-    from ai_git_inbox.config import Config
-    from ai_git_inbox.store import GitStore
+    from git_inbox.config import Config
+    from git_inbox.store import GitStore
 
-    assert GitStore(repo=clone_a, config=Config(host="h")).sender.lock_name == "ai-git-inbox-send"
+    assert GitStore(repo=clone_a, config=Config(host="h")).sender.lock_name == "git-inbox-send"
     store = GitStore(repo=clone_a, config=Config(host="h", send_lock_name="example-send"))
     assert store.sender.lock_name == "example-send"
 
 
 @_POSIX_LOCK
 def test_given_a_budget_reader_when_two_sends_run_then_each_reads_its_own_bounds(clone_a, remote):
-    from ai_git_inbox.sender import SendBudget
+    from git_inbox.sender import SendBudget
 
     def rejecting(args, repo, stdin=None, **kwargs):
         return REJECTED if args[0] == "push" else run_git(args, repo, stdin, **kwargs)
@@ -517,7 +517,7 @@ def test_given_a_budget_reader_when_two_sends_run_then_each_reads_its_own_bounds
     budgets = iter([SendBudget(push_attempts=1), SendBudget(push_attempts=2, lock_timeout_s=0.1)])
     sender = _sender(clone_a, runner=rejecting, push_attempts=6, budget=lambda: next(budgets))
     first = sender.send(_message())
-    fd = _hold_lock(clone_a, "ai-git-inbox-send")
+    fd = _hold_lock(clone_a, "git-inbox-send")
     try:
         second = sender.send(_message(body="second"))
     finally:
@@ -551,7 +551,7 @@ def test_given_a_push_observer_when_sent_then_the_push_runs_inside_it(clone_a, r
 def test_given_a_rival_lands_the_files_during_a_rejection_when_retried_then_it_names_its_commit(
     clone_a, clone_b, remote
 ):
-    path = ".ai-git-inbox/_receipts/2026-01-02/m/example-alpha@example-host-a.read.json"
+    path = ".git-inbox/_receipts/2026-01-02/m/example-alpha@example-host-a.read.json"
     raced, logged = {"done": False}, []
 
     def racing(args, repo, stdin=None, **kwargs):
@@ -615,7 +615,7 @@ def test_given_a_landed_message_when_its_envelope_is_read_then_it_carries_the_la
     landed = sender.landed_envelope(message.path)
     assert landed is not None and landed.id == message.envelope.id
     assert landed.firstmate_lease == "epoch-7"
-    assert sender.landed_envelope(".ai-git-inbox/example-beta/missing.md") is None
+    assert sender.landed_envelope(".git-inbox/example-beta/missing.md") is None
     git(clone_a, "remote", "set-url", "origin", str(tmp_path / "missing.git"))
     assert sender.landed_envelope(message.path) is None
 

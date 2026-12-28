@@ -11,10 +11,10 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from ai_git_inbox.address import Address
-from ai_git_inbox.config import Config
-from ai_git_inbox.envelope import Action, Envelope, Message
-from ai_git_inbox.state import Found, RecipientRecord, RecipientView
+from git_inbox.address import Address
+from git_inbox.config import Config
+from git_inbox.envelope import Action, Envelope, Message
+from git_inbox.state import Found, RecipientRecord, RecipientView
 
 MACHINE_TARGET = "__machine__"
 
@@ -199,7 +199,7 @@ class AddresseeVerdict:
 
     refused: tuple[str, ...] = ()
     warnings: tuple[str, ...] = ()
-    #: Printed before `warnings`; the `git-inbox` dialect's send also carries them on its record.
+    #: Printed before `warnings`; the `hosted` dialect's send also carries them on its record.
     noted: tuple[str, ...] = ()
 
 
@@ -221,7 +221,7 @@ class ActionRefused(Exception):
 
 @dataclass(frozen=True)
 class Resolved:
-    """Whom a `git-inbox` dialect send goes to. `known_machines` join `machines` for the
+    """Whom a `hosted` dialect send goes to. `known_machines` join `machines` for the
     unknown-machine check; `forwards` are handed to `SendMessages.copies`; `warnings` print
     as unverified addressees once the machines pass."""
 
@@ -275,7 +275,7 @@ class SendGuard(Protocol):
 
 
 class Outbox(Protocol):
-    """Where a `git-inbox` dialect send goes: the journal it waits in, and the push."""
+    """Where a `hosted` dialect send goes: the journal it waits in, and the push."""
 
     def withheld(self, message: Message) -> str | None:
         """Why the push would refuse `message`'s text, None to send."""
@@ -293,7 +293,7 @@ class Outbox(Protocol):
 
 
 class Reads(Protocol):
-    """The host steps of a `git-inbox` dialect read, in the order they run."""
+    """The host steps of a `hosted` dialect read, in the order they run."""
 
     def me(self) -> str:
         """The reading session's name; raises `StepRefused` at `recipient` when unknown."""
@@ -317,7 +317,7 @@ class Reads(Protocol):
 
 
 class ListingUnreadable(Exception):
-    """The record a `git-inbox` dialect inbox lists from cannot be read."""
+    """The record a `hosted` dialect inbox lists from cannot be read."""
 
 
 class InboxListing(Protocol):
@@ -337,7 +337,7 @@ class FetchRecord(Protocol):
 
 
 class Identities(Protocol):
-    """Who this session is on a message, for the `git-inbox` dialect's take, settle and confirm."""
+    """Who this session is on a message, for the `hosted` dialect's take, settle and confirm."""
 
     def me(self) -> Address:
         """This session's address; raises `SendRefused("sender-unresolved", ...)` when unknown."""

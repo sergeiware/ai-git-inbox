@@ -11,13 +11,13 @@ from pathlib import Path
 import pytest
 from conftest import git, make_clone
 
-from ai_git_inbox import receipts as rc
-from ai_git_inbox.address import Address
-from ai_git_inbox.config import Config
-from ai_git_inbox.core import Core
-from ai_git_inbox.envelope import SendRefused, build_message
-from ai_git_inbox.gitrun import GitResult, run_git
-from ai_git_inbox.ports import (
+from git_inbox import receipts as rc
+from git_inbox.address import Address
+from git_inbox.config import Config
+from git_inbox.core import Core
+from git_inbox.envelope import SendRefused, build_message
+from git_inbox.gitrun import GitResult, run_git
+from git_inbox.ports import (
     STATE_QUEUED,
     STATE_SENT,
     STATE_UNSENT,
@@ -25,9 +25,9 @@ from ai_git_inbox.ports import (
     PutOutcome,
     StoreReadError,
 )
-from ai_git_inbox.sender import InboxSender
-from ai_git_inbox.store import GitStore
-from ai_git_inbox.testing.conformance import StoreConformance, StorePair
+from git_inbox.sender import InboxSender
+from git_inbox.store import GitStore
+from git_inbox.testing.conformance import StoreConformance, StorePair
 
 ALPHA = Address("example-alpha", "example-host-a")
 BETA = Address("example-beta", "example-host-b")
@@ -61,7 +61,7 @@ def test_given_the_same_input_when_put_through_the_store_then_the_ref_holds_the_
     direct = InboxSender(repo=clone_b, machine="example-host-z", ref_prefix="refs/heads/direct/")
     direct_outcome = direct.send(message, now=NOW)
     stored = _store(clone_a, ALPHA.machine, tmp_path / "s").put(message)
-    via_store = git(remote, "show", f"refs/heads/ai-git-inbox/{ALPHA.machine}:{stored.location}")
+    via_store = git(remote, "show", f"refs/heads/git-inbox/{ALPHA.machine}:{stored.location}")
     via_sender = git(remote, "show", f"refs/heads/direct/example-host-z:{direct_outcome.path}")
     assert (stored.location, via_store) == (direct_outcome.path, via_sender)
 
@@ -72,7 +72,7 @@ def test_given_a_receipt_when_put_through_the_store_then_it_is_the_receipt_write
     store = _store(clone_b, BETA.machine, tmp_path / "s")
     message_id = f"{NOW.strftime('%Y-%m-%dT%H%MZ')}-example-alpha-example-host-a-abcd"
     outcome = store.put_receipt(message_id, str(BETA), "read", {"evidence": {"via": "read"}})
-    stored = git(remote, "show", f"refs/heads/ai-git-inbox/{BETA.machine}:{outcome.location}")
+    stored = git(remote, "show", f"refs/heads/git-inbox/{BETA.machine}:{outcome.location}")
     record = rc.parse(stored + "\n")
     assert outcome.location == rc.receipt_path(message_id, str(BETA), "read")
     assert stored + "\n" == rc.render(
@@ -180,7 +180,7 @@ def test_given_a_queued_send_when_the_drain_runs_against_a_working_store_then_it
     assert [r.state for r in working.drain()] == [STATE_SENT]
     assert _queued_ids(tmp_path / "s") == []
     assert message.path in git(
-        remote, "ls-tree", "-r", "--name-only", "refs/heads/ai-git-inbox/example-host-a"
+        remote, "ls-tree", "-r", "--name-only", "refs/heads/git-inbox/example-host-a"
     )
 
 

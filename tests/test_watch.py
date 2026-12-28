@@ -10,13 +10,13 @@ from pathlib import Path
 import pytest
 from conftest import git
 
-from ai_git_inbox import defaults
-from ai_git_inbox.address import Address
-from ai_git_inbox.config import Config
-from ai_git_inbox.envelope import build_message
-from ai_git_inbox.ports import CommandResult, PortMissing, Ports
-from ai_git_inbox.store import GitStore
-from ai_git_inbox.watch import Ledger, Watcher
+from git_inbox import defaults
+from git_inbox.address import Address
+from git_inbox.config import Config
+from git_inbox.envelope import build_message
+from git_inbox.ports import CommandResult, PortMissing, Ports
+from git_inbox.store import GitStore
+from git_inbox.watch import Ledger, Watcher
 
 ALPHA = Address("example-alpha", "example-host-a")
 HOST_B = "example-host-b"
@@ -103,7 +103,7 @@ def test_given_an_unreachable_remote_when_polled_then_status_says_so_and_last_ti
     clone_a, clone_b, tmp_path
 ):
     message = _send(clone_a, tmp_path, f"example-beta@{HOST_B}")
-    git(clone_b, "fetch", "-q", "origin", "+refs/heads/ai-git-inbox/*:refs/ai-git-inbox/*")
+    git(clone_b, "fetch", "-q", "origin", "+refs/heads/git-inbox/*:refs/git-inbox/*")
     git(clone_b, "remote", "set-url", "origin", str(tmp_path / "gone.git"))
     watcher = _watcher(clone_b, tmp_path)
     report = watcher.poll()

@@ -5,7 +5,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable
 
-from ai_git_inbox.watch import PollReport, Watcher
+from git_inbox.watch import PollReport, Watcher
 
 
 def run(

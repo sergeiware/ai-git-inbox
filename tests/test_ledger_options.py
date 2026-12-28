@@ -17,8 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from ai_git_inbox.journal import LockBusy, SpoolUnreadable
-from ai_git_inbox.watch import (
+from git_inbox.journal import LockBusy, SpoolUnreadable
+from git_inbox.watch import (
     LEDGER_BUSY,
     LEDGER_DEADLINE,
     LEDGER_LOCK_TIMEOUT,
@@ -31,7 +31,7 @@ from ai_git_inbox.watch import (
 HOLD = """
 import sys
 from pathlib import Path
-from ai_git_inbox.watch import Ledger
+from git_inbox.watch import Ledger
 import os
 with Ledger(Path(sys.argv[1])).locked():
     print(f"held {os.getpid()}", flush=True)
@@ -86,7 +86,7 @@ def test_given_a_lock_held_past_the_bound_when_no_option_is_set_then_lockbusy_na
 
     assert str(refused.value) == (
         f"spool-busy: delivered.jsonl.lock held by pid={held_elsewhere.holder_pid} "
-        "caller=ai-git-inbox after 0.2s"
+        "caller=git-inbox after 0.2s"
     )
 
 

@@ -17,16 +17,16 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ai_git_inbox import journal
-from ai_git_inbox.envelope import EnvelopeError, Message, SendRefused, parse_envelope, utcnow
-from ai_git_inbox.ports import (
+from git_inbox import journal
+from git_inbox.envelope import EnvelopeError, Message, SendRefused, parse_envelope, utcnow
+from git_inbox.ports import (
     STATE_QUEUED,
     STATE_SENT,
     STATE_UNSENT,
     MessageStore,
     PutOutcome,
 )
-from ai_git_inbox.receipts import iso
+from git_inbox.receipts import iso
 
 DEFAULT_RUNG = "git"
 
@@ -63,7 +63,7 @@ def _bounded_put(store: MessageStore, message: Message, timeout_s: float | None)
         except BaseException as exc:  # noqa: BLE001 - carried to the caller below
             box["error"] = exc
 
-    worker = threading.Thread(target=run, name="ai-git-inbox-put", daemon=True)
+    worker = threading.Thread(target=run, name="git-inbox-put", daemon=True)
     worker.start()
     worker.join(timeout_s)
     if worker.is_alive():

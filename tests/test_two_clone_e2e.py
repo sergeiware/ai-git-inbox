@@ -17,7 +17,7 @@ INTERVAL_S = 0.5
 
 def _cli(repo: Path, env: dict[str, str], *argv: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "ai_git_inbox", "--repo", str(repo), *argv],
+        [sys.executable, "-m", "git_inbox", "--repo", str(repo), *argv],
         capture_output=True,
         text=True,
         env={**os.environ, **env},
@@ -27,10 +27,10 @@ def _cli(repo: Path, env: dict[str, str], *argv: str) -> subprocess.CompletedPro
 
 def _env(tmp_path: Path, host: str, session: str) -> dict[str, str]:
     return {
-        "AI_GIT_INBOX_HOST": host,
-        "AI_GIT_INBOX_SESSION": session,
-        "AI_GIT_INBOX_STATE_DIR": str(tmp_path / f"state-{host}"),
-        "AI_GIT_INBOX_MACHINES": f"{HOST_A},{HOST_B}",
+        "GIT_INBOX_HOST": host,
+        "GIT_INBOX_SESSION": session,
+        "GIT_INBOX_STATE_DIR": str(tmp_path / f"state-{host}"),
+        "GIT_INBOX_MACHINES": f"{HOST_A},{HOST_B}",
     }
 
 

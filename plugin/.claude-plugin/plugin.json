@@ -1,12 +1,12 @@
 {
-  "name": "ai-git-inbox",
-  "version": "0.1.1",
-  "description": "Send, read and take ai-git-inbox messages from Claude Code, with a hook that shows new messages.",
+  "name": "git-inbox",
+  "version": "0.2.0",
+  "description": "Send, read and take git-inbox messages from Claude Code, with a hook that shows new messages.",
   "author": {
-    "name": "ai-git-inbox maintainers",
-    "url": "https://github.com/sergeiwallace/ai-git-inbox"
+    "name": "git-inbox maintainers",
+    "url": "https://github.com/sergeiware/git-inbox"
   },
-  "repository": "https://github.com/sergeiwallace/ai-git-inbox",
+  "repository": "https://github.com/sergeiware/git-inbox",
   "license": "Apache-2.0",
   "keywords": [
     "messaging",

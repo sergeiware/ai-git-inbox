@@ -1,4 +1,4 @@
-"""The `git-inbox` dialect's take, settle and confirm, driven as a host embeds them: build the
+"""The `hosted` dialect's take, settle and confirm, driven as a host embeds them: build the
 `App`, set the ports it supplies, and run the verb's handler, against clones of a local bare
 remote."""
 
@@ -11,11 +11,11 @@ import example_adapters
 from conftest import git
 from test_cli import ADAPTERS, BETA, GIT_INBOX, HOST_A, HOST_B, TASK_1, _env, _read_by_beta, _send
 
-from ai_git_inbox import cli
-from ai_git_inbox import state as rs
-from ai_git_inbox.envelope import SendRefused
-from ai_git_inbox.lifecycle import StepRefused
-from ai_git_inbox.receipts import WriteOutcome
+from git_inbox import cli
+from git_inbox import state as rs
+from git_inbox.envelope import SendRefused
+from git_inbox.lifecycle import StepRefused
+from git_inbox.receipts import WriteOutcome
 
 
 def _run(capsys, app, *argv: str) -> tuple[int, str, str]:
@@ -32,7 +32,7 @@ def _app(clone, env, **ports):
 
 
 def _receipts(remote, host: str) -> list[str]:
-    files = git(remote, "ls-tree", "-r", "--name-only", f"refs/heads/ai-git-inbox/{host}")
+    files = git(remote, "ls-tree", "-r", "--name-only", f"refs/heads/git-inbox/{host}")
     return [f for f in files.splitlines() if f.endswith(".json")]
 
 
@@ -67,7 +67,7 @@ def test_given_task_steps_when_a_read_message_is_taken_then_its_receipt_carries_
 
     code, out, _ = _run(capsys, app, "take", message_id, "--json")
     [path] = [f for f in _receipts(remote, HOST_B) if f.endswith(".taken.json")]
-    record = json.loads(git(remote, "show", f"refs/heads/ai-git-inbox/{HOST_B}:{path}"))
+    record = json.loads(git(remote, "show", f"refs/heads/git-inbox/{HOST_B}:{path}"))
     shown = json.loads(out)
 
     assert code == 0
@@ -76,9 +76,9 @@ def test_given_task_steps_when_a_read_message_is_taken_then_its_receipt_carries_
         "actions": [{"id": "example-task-1", "repo": "example-repo"}],
         "goal_id": "g-1",
     }
-    assert record["message_ref"].startswith(f"refs/ai-git-inbox/{HOST_A}:.ai-git-inbox/")
+    assert record["message_ref"].startswith(f"refs/git-inbox/{HOST_A}:.git-inbox/")
     assert (shown["ok"], shown["pending"], shown["reason"]) == (True, 0, "")
-    assert shown["receipts"][0]["verify"] == f"git show origin/ai-git-inbox/{HOST_B}:{path}"
+    assert shown["receipts"][0]["verify"] == f"git show origin/git-inbox/{HOST_B}:{path}"
 
 
 def test_given_task_steps_that_refuse_when_taken_then_it_exits_7_naming_the_step_unwritten(
@@ -101,7 +101,7 @@ def test_given_task_steps_that_refuse_when_taken_then_it_exits_7_naming_the_step
 def test_given_an_unread_message_when_taken_then_it_refuses_at_state_naming_the_label(
     capsys, clone_a, tmp_path
 ):
-    (clone_a / "ai-git-inbox.toml").write_text(ADAPTERS)
+    (clone_a / "git-inbox.toml").write_text(ADAPTERS)
     code, sent = _send(capsys, clone_a, _env(tmp_path, HOST_A, "example-alpha"), "--action", TASK_1)
     assert code == 0
     env_beta = _env(tmp_path, HOST_B, "example-beta")
@@ -118,7 +118,7 @@ class Formerly:
     """`Identities` for a session that was `example-old` when the message was sent to it."""
 
     def me(self):
-        from ai_git_inbox.address import Address
+        from git_inbox.address import Address
 
         return Address("example-new", HOST_B)
 
@@ -141,7 +141,7 @@ class ReadByLedger:
 def test_given_a_former_name_read_by_the_host_when_taken_then_the_receipt_names_that_name(
     capsys, clone_a, tmp_path, remote
 ):
-    (clone_a / "ai-git-inbox.toml").write_text(ADAPTERS)
+    (clone_a / "git-inbox.toml").write_text(ADAPTERS)
     code, sent = _send(capsys, clone_a, _env(tmp_path, HOST_A, "example-alpha"), "--action", TASK_1)
     assert code == 0
     states, steps = ReadByLedger(), Steps()
@@ -216,7 +216,7 @@ def test_given_a_sink_leaving_receipts_pending_when_settled_then_it_exits_1_runn
     ran = []
 
     class Pending:
-        ref = f"refs/heads/ai-git-inbox/{HOST_B}"
+        ref = f"refs/heads/git-inbox/{HOST_B}"
 
         def commit(self, records):
             return WriteOutcome(pending=len(records), reason="push rejected")
@@ -241,11 +241,11 @@ def test_given_a_failed_fetch_and_tracking_fallback_when_taken_then_the_tracking
 ):
     message_id, env_b = _read_by_beta(capsys, clone_a, clone_b, tmp_path, TASK_1)
     git(clone_b, "fetch", "-q", "origin", "+refs/heads/*:refs/remotes/origin/*")
-    git(clone_b, "update-ref", "-d", f"refs/ai-git-inbox/{HOST_A}")
+    git(clone_b, "update-ref", "-d", f"refs/git-inbox/{HOST_A}")
     git(clone_b, "remote", "set-url", "origin", str(tmp_path / "gone.git"))
     steps = Steps(refuse="stop-before-write")
     plain = _app(clone_b, env_b, task_steps=steps)
-    fallback = _app(clone_b, {**env_b, "AI_GIT_INBOX_TRACKING_FALLBACK": "true"}, task_steps=steps)
+    fallback = _app(clone_b, {**env_b, "GIT_INBOX_TRACKING_FALLBACK": "true"}, task_steps=steps)
 
     refused = json.loads(_run(capsys, plain, "take", message_id, "--json")[1])
     code, out, _ = _run(capsys, fallback, "take", message_id, "--json")

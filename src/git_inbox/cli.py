@@ -1,4 +1,4 @@
-"""ai-git-inbox: send, read and track messages between AI sessions, carried by git refs.
+"""git-inbox: send, read and track messages between AI sessions, carried by git refs.
 
 Exit codes: 0 done (a send that is queued for the drain also exits 0 with `"state": "queued"`);
 1 a git or store step failed, or a send is neither landed nor queued; 2 usage; 5 refused before
@@ -6,7 +6,7 @@ any write (bad address, unknown machine, unresolved sender, oversize, secret sha
 the rung); 6 an action check refused the send before any write; 7 a lifecycle verb refused at a
 named step.
 
-`cli_dialect = "git-inbox"` switches the program name, the line prefix and the JSON records to
+`cli_dialect = "hosted"` switches the printed lines and the JSON records to
 those of the CLI this package was extracted from (docs/user-guide.md § Output dialects).
 """
 
@@ -24,14 +24,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ai_git_inbox import __version__, daemon, defaults, gitrun, hosted, lifecycle, watch
-from ai_git_inbox import config as config_mod
-from ai_git_inbox import receipts as rc
-from ai_git_inbox import state as rs
-from ai_git_inbox.address import WILDCARD, Address, AddressError, format_addresses, parse_addresses
-from ai_git_inbox.config import Config
-from ai_git_inbox.core import Core
-from ai_git_inbox.envelope import (
+from git_inbox import __version__, daemon, defaults, gitrun, hosted, lifecycle, watch
+from git_inbox import config as config_mod
+from git_inbox import receipts as rc
+from git_inbox import state as rs
+from git_inbox.address import WILDCARD, Address, AddressError, format_addresses, parse_addresses
+from git_inbox.config import Config
+from git_inbox.core import Core
+from git_inbox.envelope import (
     ACTIONS_NOTE_ASSIGNED_ALLOWED,
     EnvelopeError,
     SendRefused,
@@ -42,7 +42,7 @@ from ai_git_inbox.envelope import (
     parse_envelope,
     read_deny_literals,
 )
-from ai_git_inbox.ports import (
+from git_inbox.ports import (
     STATE_QUEUED,
     STATE_SENT,
     STATE_UNSENT,
@@ -51,8 +51,8 @@ from ai_git_inbox.ports import (
     Ports,
     StoreReadError,
 )
-from ai_git_inbox.store import GitStore, InboxFile
-from ai_git_inbox.watch import LedgerUnreadable, Watcher
+from git_inbox.store import GitStore, InboxFile
+from git_inbox.watch import LedgerUnreadable, Watcher
 
 EXIT_OK = 0
 EXIT_FAILED = 1
@@ -78,12 +78,13 @@ VERBS = (
     "whoami",
 )
 
-DIALECT_PACKAGE = "ai-git-inbox"
-DIALECT_GIT_INBOX = "git-inbox"
-DIALECTS = (DIALECT_PACKAGE, DIALECT_GIT_INBOX)
-#: The `git-inbox` dialect's name for the step that finds a message on a fetched ref.
+PROGRAM = "git-inbox"
+DIALECT_PLAIN = "plain"
+DIALECT_HOSTED = "hosted"
+DIALECTS = (DIALECT_PLAIN, DIALECT_HOSTED)
+#: The `hosted` dialect's name for the step that finds a message on a fetched ref.
 GIT_INBOX_LOCATE_STEP = "message"
-#: The `git-inbox` dialect's refusal name for an `--action` entry that does not parse.
+#: The `hosted` dialect's refusal name for an `--action` entry that does not parse.
 GIT_INBOX_BAD_ACTION = "bad-action"
 #: `parse --source main`: messages committed to the remote's main branch.
 SOURCE_MAIN = "main"
@@ -91,7 +92,7 @@ SOURCE_MAIN = "main"
 
 def dialect(config: Config) -> str:
     """The configured `cli_dialect`; an unknown value falls back to the package's own."""
-    return config.cli_dialect if config.cli_dialect in DIALECTS else DIALECT_PACKAGE
+    return config.cli_dialect if config.cli_dialect in DIALECTS else DIALECT_PLAIN
 
 
 def inbox_source(config: Config) -> str:
@@ -136,7 +137,7 @@ def build_app(repo: Path, env: Mapping[str, str]) -> App:
 
 
 def _git_inbox(args: argparse.Namespace) -> bool:
-    return args.dialect == DIALECT_GIT_INBOX
+    return args.dialect == DIALECT_HOSTED
 
 
 def _dumps(args: argparse.Namespace, record: Any) -> str:
@@ -158,12 +159,12 @@ def _refuse(args: argparse.Namespace, reason: str, detail: str, code: int = EXIT
         if _git_inbox(args)
         else {"state": "refused", "reason": reason, "detail": detail}
     )
-    _emit(args, record, f"{args.dialect}: refused ({reason}): {detail}", error=True)
+    _emit(args, record, f"{PROGRAM}: refused ({reason}): {detail}", error=True)
     return code
 
 
 def _fetch_failure(app: App, args: argparse.Namespace) -> str:
-    """Why the last inbox fetch failed, "" when it did not; the `git-inbox` dialect wraps it."""
+    """Why the last inbox fetch failed, "" when it did not; the `hosted` dialect wraps it."""
     reason = app.store.fetch_reason
     return f"fetch failed ({reason})" if reason and _git_inbox(args) else reason
 
@@ -175,7 +176,7 @@ def _step_refused(
     app: App | None = None,
     message_id: str = "",
 ) -> int:
-    """With `app` and `message_id`, the `git-inbox` dialect names the read namespace and the
+    """With `app` and `message_id`, the `hosted` dialect names the read namespace and the
     failed fetch in a locate refusal."""
     if not _git_inbox(args):
         return _refuse(
@@ -192,7 +193,7 @@ def _step_refused(
     _emit(
         args,
         {"ok": False, "refused": step, "detail": detail},
-        f"{args.dialect}: {verb} refused at {step}: {detail}",
+        f"{PROGRAM}: {verb} refused at {step}: {detail}",
         error=True,
     )
     return EXIT_STEP_REFUSED
@@ -209,7 +210,7 @@ def _me_or_refuse(app: App, args: argparse.Namespace) -> Address | int:
         return _refuse(
             args,
             "sender-unresolved",
-            "set this host's id (`host` in ai-git-inbox.toml or AI_GIT_INBOX_HOST) and this "
+            "set this host's id (`host` in git-inbox.toml or GIT_INBOX_HOST) and this "
             f"session's name ({defaults.SESSION_ENV})",
         )
     return me
@@ -534,7 +535,7 @@ def send_command(app: App, args: argparse.Namespace) -> int:
                 f"{'; '.join(verdict.refused)} (pass --allow-unknown-session)",
             )
         for warning in verdict.warnings:
-            print(f"{args.dialect}: warning (unverified-addressee): {warning}", file=sys.stderr)
+            print(f"{PROGRAM}: warning (unverified-addressee): {warning}", file=sys.stderr)
     me = _me_or_refuse(app, args)
     if isinstance(me, int):
         return me
@@ -610,7 +611,7 @@ def send_command(app: App, args: argparse.Namespace) -> int:
         _emit(
             args,
             record,
-            f"{args.dialect}: unsent {message.envelope.id}: {result.reason}; not "
+            f"{PROGRAM}: unsent {message.envelope.id}: {result.reason}; not "
             "queued, so nothing will resend it",
             error=True,
         )
@@ -626,7 +627,7 @@ def send_command(app: App, args: argparse.Namespace) -> int:
     _emit(
         args,
         {**record, "ref": record["ref"] or ref},
-        f"{args.dialect}: queued "
+        f"{PROGRAM}: queued "
         f"{message.envelope.id} on {ref}: {result.reason}; `watch` resends it, do not re-send",
         error=True,
     )
@@ -676,7 +677,7 @@ def _source_files(
 def _git_inbox_source_files(
     app: App, args: argparse.Namespace, source: str
 ) -> list[tuple[str, InboxFile, str]]:
-    """The `git-inbox` dialect's `--source`: the remote-tracking refs a plain `git fetch` left,
+    """The `hosted` dialect's `--source`: the remote-tracking refs a plain `git fetch` left,
     read without fetching, each ref's files under the inbox (or `--to-slug`) directory in tree
     order, as `(source name, file, text)`. Raises :class:`StoreReadError` naming why not."""
     remote = app.config.remote
@@ -739,7 +740,7 @@ def parse_command(app: App, args: argparse.Namespace) -> int:
     source = args.source
     if not args.files and not source:
         if _git_inbox(args):
-            print(f"{args.dialect} parse: name files or --source", file=sys.stderr)
+            print(f"{PROGRAM} parse: name files or --source", file=sys.stderr)
             return EXIT_USAGE
         source = inbox_source(app.config)
     failed = False
@@ -754,7 +755,7 @@ def parse_command(app: App, args: argparse.Namespace) -> int:
             text = Path(name).read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as exc:
             if _git_inbox(args):
-                _emit(args, {"error": str(exc)}, f"{args.dialect}: {exc}", error=True)
+                _emit(args, {"error": str(exc)}, f"{PROGRAM}: {exc}", error=True)
                 return EXIT_FAILED
             failed = True
             records.append({"path": shown, "error": str(exc)})
@@ -766,7 +767,7 @@ def parse_command(app: App, args: argparse.Namespace) -> int:
         try:
             sourced = _git_inbox_source_files(app, args, source)
         except StoreReadError as exc:
-            _emit(args, {"error": str(exc)}, f"{args.dialect}: {exc}", error=True)
+            _emit(args, {"error": str(exc)}, f"{PROGRAM}: {exc}", error=True)
             return EXIT_FAILED
         for name, file, text in sourced:
             record = _parse_record(app, args, text, file.path, name)
@@ -776,7 +777,7 @@ def parse_command(app: App, args: argparse.Namespace) -> int:
         found = _source_files(app, args, source)
         if found is None:
             detail = f"no fetched {source} ref under refs/remotes/; run git fetch first"
-            _emit(args, {"error": detail}, f"{args.dialect}: {detail}", error=True)
+            _emit(args, {"error": detail}, f"{PROGRAM}: {detail}", error=True)
             return EXIT_FAILED
         for name, file in found:
             record = _parse_record(app, args, app.store.blob_text(file.blob) or "", file.path, name)
@@ -812,7 +813,7 @@ def match_command(app: App, args: argparse.Namespace) -> int:
         return _refuse(
             args,
             "machine-unresolved",
-            "set `host` in ai-git-inbox.toml or AI_GIT_INBOX_HOST, or pass --machine",
+            "set `host` in git-inbox.toml or GIT_INBOX_HOST, or pass --machine",
         )
     registered = [s for s in (args.registered or "").split(",") if s]
     result = match_recipients(
@@ -883,7 +884,7 @@ def inbox_command(app: App, args: argparse.Namespace) -> int:
     rows = lifecycle.inbox(app.store, me)
     if app.store.fetch_reason:
         print(
-            f"{args.dialect}: remote unreachable ({app.store.fetch_reason}); listing the last "
+            f"{PROGRAM}: remote unreachable ({app.store.fetch_reason}); listing the last "
             "fetched tips",
             file=sys.stderr,
         )
@@ -971,7 +972,7 @@ def status_command(app: App, args: argparse.Namespace) -> int:
         return _status(app, args)
     except gitrun.DeadlineExceeded:
         detail = f"status deadline exceeded ({seconds}s)"
-        _emit(args, {"ok": False, "error": detail}, f"{args.dialect}: {detail}", error=True)
+        _emit(args, {"ok": False, "error": detail}, f"{PROGRAM}: {detail}", error=True)
         return EXIT_FAILED
 
 
@@ -1090,7 +1091,7 @@ def _write_receipts(app: App, args: argparse.Namespace, records: list[Any]) -> i
         _emit(
             args,
             result,
-            f"{args.dialect}: receipt pending ({outcome.reason}); the notifier retries it",
+            f"{PROGRAM}: receipt pending ({outcome.reason}); the notifier retries it",
             error=True,
         )
         return EXIT_FAILED
@@ -1103,7 +1104,7 @@ def _write_receipts(app: App, args: argparse.Namespace, records: list[Any]) -> i
 
 
 def _git_inbox_lifecycle(app: App, args: argparse.Namespace, verb: str) -> int:
-    """`take`, `settle` or `confirm` in the `git-inbox` dialect (`ai_git_inbox.hosted`)."""
+    """`take`, `settle` or `confirm` in the `hosted` dialect (`git_inbox.hosted`)."""
     disagreements: list[tuple[str, Any]] = []
     try:
         if verb == "take":
@@ -1131,7 +1132,7 @@ def _git_inbox_lifecycle(app: App, args: argparse.Namespace, verb: str) -> int:
         return code
     for recipient, found in disagreements:
         print(
-            f"{args.dialect}: confirm refused at store: {found['action']} taken by {recipient}: "
+            f"{PROGRAM}: confirm refused at store: {found['action']} taken by {recipient}: "
             f"{found['field']} is {found['found'] or 'empty'}, not {found['expected']}",
             file=sys.stderr,
         )
@@ -1158,8 +1159,7 @@ def take_command(app: App, args: argparse.Namespace) -> int:
     _emit(
         args,
         {"state": "taken", "id": args.message_id, "receipt": location},
-        f"taken {args.message_id}; the sender confirms with `{args.dialect} confirm "
-        f"{args.message_id}`",
+        f"taken {args.message_id}; the sender confirms with `{PROGRAM} confirm {args.message_id}`",
     )
     return EXIT_OK
 
@@ -1222,9 +1222,7 @@ def confirm_command(app: App, args: argparse.Namespace) -> int:
 def watch_command(app: App, args: argparse.Namespace) -> int:
     watcher = Watcher(store=app.store, config=app.config, ports=app.ports, drain=app.core.drain)
     if not app.config.host:
-        return _refuse(
-            args, "host-unresolved", "set `host` in ai-git-inbox.toml or AI_GIT_INBOX_HOST"
-        )
+        return _refuse(args, "host-unresolved", "set `host` in git-inbox.toml or GIT_INBOX_HOST")
 
     def report(poll: Any) -> None:
         _emit(
@@ -1271,18 +1269,18 @@ def notices_command(app: App, args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(notices))
     elif notices:
-        print(f"{args.dialect}: {len(notices)} message(s) for {slug}:")
+        print(f"{PROGRAM}: {len(notices)} message(s) for {slug}:")
         for notice in notices:
             print(
                 f"- {notice['id']} from {notice['from']}: {notice['re']} "
-                f"(read it: {args.dialect} read {notice['id']})"
+                f"(read it: {PROGRAM} read {notice['id']})"
             )
     return EXIT_OK
 
 
 def build_parser(config: Config = config_mod.DEFAULTS) -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog=dialect(config), description=__doc__.split("\n")[0])
-    parser.add_argument("--version", action="version", version=f"ai-git-inbox {__version__}")
+    parser = argparse.ArgumentParser(prog=PROGRAM, description=__doc__.split("\n")[0])
+    parser.add_argument("--version", action="version", version=f"git-inbox {__version__}")
     parser.add_argument("--repo", type=Path, default=None, help="the git checkout (default: cwd)")
     sub = parser.add_subparsers(dest="verb", required=True, metavar="{" + ",".join(VERBS) + "}")
 
@@ -1440,15 +1438,15 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
     try:
         app = build_app(repo, env)
     except (config_mod.ConfigError, ValueError, ImportError, AttributeError) as exc:
-        print(f"{args.dialect}: {exc}", file=sys.stderr)
+        print(f"{PROGRAM}: {exc}", file=sys.stderr)
         return EXIT_FAILED
     try:
         return HANDLERS[args.verb](app, args)
     except StoreReadError as exc:
-        print(f"{args.dialect}: store read failed: {exc}", file=sys.stderr)
+        print(f"{PROGRAM}: store read failed: {exc}", file=sys.stderr)
         return EXIT_FAILED
     except LedgerUnreadable as exc:
-        print(f"{args.dialect}: {exc}; the watcher stopped", file=sys.stderr)
+        print(f"{PROGRAM}: {exc}; the watcher stopped", file=sys.stderr)
         return EXIT_FAILED
 
 
