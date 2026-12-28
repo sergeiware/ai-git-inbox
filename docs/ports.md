@@ -25,17 +25,17 @@ adapter can replace this way are `actions`, `evidence`, `commands`, `hold`, `ses
 | `DeliveryLayer` (ordered) | puts a notice in front of a session | the file-marker layer (`hook`), read by the plugin's hook |
 | `HoldPolicy` | whether a target must be held | `allow_senders` patterns |
 | `ActionProvider` | check (with `published_head`), assign (with `keep_status`), settle and verify a message's actions | none: a send with actions exits 6, a take, settle or confirm exits 7 at `action-provider` |
-| `AddresseeCheck` | whether each named addressee is a known session; `noted` warnings also ride the `git-inbox` dialect's send record | none: no check; `send --allow-unknown-session` skips one |
+| `AddresseeCheck` | whether each named addressee is a known session; `noted` warnings also ride the `hosted` dialect's send record | none: no check; `send --allow-unknown-session` skips one |
 | `TakeEvidence` | extra facts a take must prove | nothing extra |
 | `FetchRecord` | when this host's watcher last fetched, for `status` after a failed fetch | the watcher's `<state_dir>/status.json` |
-| `Identities` | in the `git-inbox` dialect's take, settle and confirm: this session, the slug it is addressed as, whether it sent a message | the host and session ports; addressed and sent by that name only |
-| `Recipients` | in the `git-inbox` dialect's send: the addressees of `--to`, extra known machines, forwarded copies owed and warnings | the parsed `--to` |
+| `Identities` | in the `hosted` dialect's take, settle and confirm: this session, the slug it is addressed as, whether it sent a message | the host and session ports; addressed and sent by that name only |
+| `Recipients` | in the `hosted` dialect's send: the addressees of `--to`, extra known machines, forwarded copies owed and warnings | the parsed `--to` |
 | `SendMessages` | in that send: the message to send, and each forwarded copy | `build_message` in the configured layout; no copies |
 | `ActionsBody` | in that send: the `--action` entries' actions, the body with their section, and the actions note; raises `ActionRefused` | the `ActionProvider`'s check, body unchanged |
 | `SendGuard` | in that send, past a dry run: why it may not go out | none |
 | `Outbox` | in that send: the refusal of a message's text, the send journal and the push | the journal in `state_dir` and the git store's sender |
-| `Reads` | in the `git-inbox` dialect's read: the reader, each id's outcome, a read handled elsewhere, recording before the texts print, each text, and recording after | none: the package's read |
-| `InboxListing` | in the `git-inbox` dialect's inbox: this session's rows (`id`, `state`, `location`) | none: the package's inbox |
+| `Reads` | in the `hosted` dialect's read: the reader, each id's outcome, a read handled elsewhere, recording before the texts print, each text, and recording after | none: the package's read |
+| `InboxListing` | in the `hosted` dialect's inbox: this session's rows (`id`, `state`, `location`) | none: the package's inbox |
 | `ReadStates` | a recipient's state behind what its receipts fold to | the folded state |
 | `TaskSteps` | the task-store steps of a take, settle or confirm, and each receipt's evidence | the `ActionProvider` and `TakeEvidence` |
 | `ReceiptSink` | commits a verb's receipts in one commit, and names the ref they land on | the git store's writer on `<inbox_ref_prefix><host>` |

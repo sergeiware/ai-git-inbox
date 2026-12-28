@@ -1,4 +1,4 @@
-"""The `git-inbox` dialect's take, settle and confirm, driven as a host embeds them: build the
+"""The `hosted` dialect's take, settle and confirm, driven as a host embeds them: build the
 `App`, set the ports it supplies, and run the verb's handler, against clones of a local bare
 remote."""
 

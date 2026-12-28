@@ -1,4 +1,4 @@
-"""The `git-inbox` dialect's read and inbox through a host's `Reads` and `InboxListing` ports,
+"""The `hosted` dialect's read and inbox through a host's `Reads` and `InboxListing` ports,
 driven as a host embeds them."""
 
 from __future__ import annotations

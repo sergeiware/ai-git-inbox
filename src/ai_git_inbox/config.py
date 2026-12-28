@@ -79,9 +79,8 @@ class Config:
     receipts_subject_prefix: str = ""
     commit_trailers: tuple[str, ...] = ()
     domain: str = "unclassified"
-    #: The CLI's output: `ai-git-inbox`, or `git-inbox` for the records, lines and program name of
-    #: the CLI this package was extracted from (see docs/user-guide.md § Output dialects).
-    cli_dialect: str = "ai-git-inbox"
+    #: The CLI's output: `plain`, or `hosted` for the records and lines of the CLI this package was extracted from (see docs/user-guide.md § Output dialects).
+    cli_dialect: str = "plain"
     #: A wildcard send needs `--broadcast-reason`, one of these; empty means no reason is asked.
     broadcast_reasons: tuple[str, ...] = ()
     broadcast_exempt_re_prefixes: tuple[str, ...] = ()
@@ -97,7 +96,7 @@ class Config:
     #: and never read for receipts; each source is named by the ref's last segment.
     find_also: tuple[str, ...] = ()
     #: When the inbox fetch failed, a lookup by id also reads the remote-tracking copies a plain
-    #: `git fetch` keeps under `refs/remotes/<remote>/<inbox ref prefix>` (the `git-inbox` dialect).
+    #: `git fetch` keeps under `refs/remotes/<remote>/<inbox ref prefix>` (the `hosted` dialect).
     tracking_fallback: bool = False
     #: Read files under a registered session's or the broadcast directory before the rest.
     read_local_first: bool = False

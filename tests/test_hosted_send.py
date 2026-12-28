@@ -1,4 +1,4 @@
-"""The `git-inbox` dialect's send, driven as a host embeds it: build the `App`, set the ports it
+"""The `hosted` dialect's send, driven as a host embeds it: build the `App`, set the ports it
 supplies, and run `send`, against clones of a local bare remote."""
 
 from __future__ import annotations

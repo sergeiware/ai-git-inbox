@@ -356,7 +356,7 @@ def test_given_a_queued_send_when_watch_runs_with_the_remote_back_then_it_report
     assert record["path"] in files
 
 
-GIT_INBOX = {"AI_GIT_INBOX_CLI_DIALECT": "git-inbox"}
+GIT_INBOX = {"AI_GIT_INBOX_CLI_DIALECT": "hosted"}
 TASK_1, TASK_2 = "example-task-1@example-repo", "example-task-2@example-repo"
 
 

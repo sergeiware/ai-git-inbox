@@ -130,12 +130,11 @@ plain `git fetch` keeps when the inbox fetch failed.
 
 ## Output dialects
 
-`cli_dialect = "git-inbox"` makes the CLI print what the `git-inbox` CLI this package was
+`cli_dialect = "hosted"` makes the CLI print what the CLI this package was
 extracted from printed, for callers that parse it:
 
-| | `ai-git-inbox` (default) | `git-inbox` |
+| | `plain` (default) | `hosted` |
 |---|---|---|
-| program name and line prefix | `ai-git-inbox` | `git-inbox` |
 | `--json` | one compact object per line | one indented document; `parse` prints a list |
 | a refused send | `{"state": "refused", "reason", "detail"}` | `{"sent": false, "refused", "detail"}`; the detail starts `<reason>: ` |
 | an `--action` entry that does not parse | `malformed-action` | `bad-action` |

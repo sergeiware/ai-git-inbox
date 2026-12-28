@@ -1,4 +1,4 @@
-"""The `git-inbox` dialect's send, take, settle and confirm, each host step a port.
+"""The `hosted` dialect's send, take, settle and confirm, each host step a port.
 
 A send resolves its addressees (`Recipients`), checks their machines and sessions, its sender
 and broadcast reason validation, renders its actions (`ActionsBody`), builds the message
