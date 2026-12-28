@@ -1,16 +1,16 @@
 {
-  "name": "ai-git-inbox",
+  "name": "git-inbox",
   "owner": {
-    "name": "ai-git-inbox maintainers",
-    "url": "https://github.com/sergeiwallace/ai-git-inbox"
+    "name": "git-inbox maintainers",
+    "url": "https://github.com/sergeiware/git-inbox"
   },
   "description": "Messages between AI coding sessions on different machines, carried by git refs.",
   "plugins": [
     {
-      "name": "ai-git-inbox",
+      "name": "git-inbox",
       "source": "./plugin",
-      "version": "0.1.1",
-      "description": "Send, read and take ai-git-inbox messages from Claude Code, with a hook that shows new messages.",
+      "version": "0.2.0",
+      "description": "Send, read and take git-inbox messages from Claude Code, with a hook that shows new messages.",
       "category": "productivity",
       "keywords": ["messaging", "git", "multi-agent"]
     }

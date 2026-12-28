@@ -11,7 +11,7 @@ import example_adapters
 from conftest import git
 from test_cli import ADAPTERS, GIT_INBOX, HOST_A, MESSAGE, _env, _read_by_beta, run
 
-from ai_git_inbox import cli
+from git_inbox import cli
 
 
 def _slow_fetch(clone, seconds: int) -> None:
@@ -22,7 +22,7 @@ def test_given_a_status_deadline_and_a_fetch_that_hangs_when_status_runs_then_it
     capsys, clone_a, tmp_path
 ):
     _slow_fetch(clone_a, 3)
-    env = _env(tmp_path, HOST_A, "example-alpha", **GIT_INBOX, AI_GIT_INBOX_STATUS_DEADLINE_S="1")
+    env = _env(tmp_path, HOST_A, "example-alpha", **GIT_INBOX, GIT_INBOX_STATUS_DEADLINE_S="1")
 
     started = time.monotonic()
     code, out, _ = run(capsys, clone_a, env, "status", "no-such-id", "--json")
@@ -51,14 +51,14 @@ def test_given_a_message_only_on_a_find_also_ref_when_status_runs_then_it_is_fou
     capsys, clone_a, tmp_path
 ):
     git(clone_a, "checkout", "-q", "main")
-    (clone_a / ".ai-git-inbox" / "b").mkdir(parents=True)
-    (clone_a / ".ai-git-inbox" / "b" / "2026-12-12T160000Z-from-a.md").write_text(MESSAGE)
-    git(clone_a, "add", ".ai-git-inbox")
+    (clone_a / ".git-inbox" / "b").mkdir(parents=True)
+    (clone_a / ".git-inbox" / "b" / "2026-12-12T160000Z-from-a.md").write_text(MESSAGE)
+    git(clone_a, "add", ".git-inbox")
     git(clone_a, "commit", "-q", "-m", "message on main")
     git(clone_a, "push", "-q", "origin", "main")
     git(clone_a, "fetch", "-q", "origin")
     plain = _env(tmp_path, HOST_A, "example-alpha", **GIT_INBOX)
-    found = {**plain, "AI_GIT_INBOX_FIND_ALSO": "refs/remotes/origin/main"}
+    found = {**plain, "GIT_INBOX_FIND_ALSO": "refs/remotes/origin/main"}
 
     without = json.loads(run(capsys, clone_a, plain, "status", "x1", "--json")[1])
     code, out, _ = run(capsys, clone_a, found, "status", "x1", "--json")
@@ -76,7 +76,7 @@ def test_given_three_read_messages_when_their_records_are_read_together_then_one
     first, _ = _read_by_beta(capsys, clone_a, clone_b, tmp_path)
     second, _ = _read_by_beta(capsys, clone_a, clone_b, tmp_path)
     third, _ = _read_by_beta(capsys, clone_a, clone_b, tmp_path)
-    env = _env(tmp_path, HOST_A, "example-alpha", **GIT_INBOX, AI_GIT_INBOX_READ_GIT_TIMEOUT_S="7")
+    env = _env(tmp_path, HOST_A, "example-alpha", **GIT_INBOX, GIT_INBOX_READ_GIT_TIMEOUT_S="7")
 
     def records(ids: list[str]) -> tuple[dict, list[tuple[str, float | None]]]:
         app = cli.build_app(clone_a, env)
@@ -103,7 +103,7 @@ def test_given_three_read_messages_when_their_records_are_read_together_then_one
 def test_given_a_fetch_record_adapter_and_a_failed_fetch_when_status_runs_then_it_names_its_time(
     capsys, clone_a, tmp_path
 ):
-    (clone_a / "ai-git-inbox.toml").write_text(ADAPTERS + 'fetches = "example_adapters:fetches"\n')
+    (clone_a / "git-inbox.toml").write_text(ADAPTERS + 'fetches = "example_adapters:fetches"\n')
     git(clone_a, "remote", "set-url", "origin", str(tmp_path / "gone.git"))
     env = _env(tmp_path, HOST_A, "example-alpha", **GIT_INBOX)
 

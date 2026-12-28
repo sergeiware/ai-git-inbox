@@ -37,9 +37,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ai_git_inbox.address import WILDCARD
-from ai_git_inbox.config import Config
-from ai_git_inbox.envelope import (
+from git_inbox.address import WILDCARD
+from git_inbox.config import Config
+from git_inbox.envelope import (
     SENT_FORMAT,
     Envelope,
     EnvelopeError,
@@ -47,10 +47,10 @@ from ai_git_inbox.envelope import (
     match_recipients,
     parse_envelope,
 )
-from ai_git_inbox.journal import DELIVERED, Spool, SpoolUnreadable
-from ai_git_inbox.ports import MACHINE_TARGET, DeliveryLayer, Notice, Ports
-from ai_git_inbox.receipts import iso
-from ai_git_inbox.store import GitStore, InboxFile
+from git_inbox.journal import DELIVERED, Spool, SpoolUnreadable
+from git_inbox.ports import MACHINE_TARGET, DeliveryLayer, Notice, Ports
+from git_inbox.receipts import iso
+from git_inbox.store import GitStore, InboxFile
 
 OUTCOME_WRITTEN = "written"
 OUTCOME_HELD = "held"

@@ -1,12 +1,12 @@
-# ai-git-inbox config: copy to the repository root as ai-git-inbox.toml. Every key is optional
-# and every key can be overridden by an AI_GIT_INBOX_<KEY> environment variable.
+# git-inbox config: copy to the repository root as git-inbox.toml. Every key is optional
+# and every key can be overridden by an GIT_INBOX_<KEY> environment variable.
 
-host = "example-host"               # this machine's id; AI_GIT_INBOX_HOST overrides it per machine
+host = "example-host"               # this machine's id; GIT_INBOX_HOST overrides it per machine
 remote = "origin"
 machines = ["example-host", "example-other-host"]   # hosts `send --to` accepts
-inbox_ref_prefix = "refs/heads/ai-git-inbox/"
-read_namespace = "refs/ai-git-inbox/"
-inbox_dir = ".ai-git-inbox"
+inbox_ref_prefix = "refs/heads/git-inbox/"
+read_namespace = "refs/git-inbox/"
+inbox_dir = ".git-inbox"
 # state_dir = ""                    # default: the platform's per-user state dir
 poll_interval_s = 60                # never polls more often than every 15 s
 max_bytes = 4096
@@ -15,7 +15,7 @@ pending_ttl_s = 604800
 delivery = ["hook"]
 allow_senders = ["*"]
 receipts = true
-commit_subject_prefix = "ai-git-inbox"
+commit_subject_prefix = "git-inbox"
 receipts_subject_prefix = ""        # receipt commits read "<prefix> receipts: <n>"
 commit_trailers = []
 cli_dialect = "plain"               # or "hosted": the records and lines of an embedding CLI
@@ -24,14 +24,14 @@ broadcast_exempt_re_prefixes = []
 broadcast_exempt_senders = []
 broadcast_rule_doc = ""             # set, a reasonless wildcard send names this document
 config_key_prefix = ""              # put before each config key a send refusal names
-send_lock_name = "ai-git-inbox-send"  # senders sharing a name on one checkout take turns
+send_lock_name = "git-inbox-send"  # senders sharing a name on one checkout take turns
 read_git_timeout_s = 0              # bound on each git read; 0 uses send_git_timeout_s
 status_deadline_s = 0               # one deadline over a whole status read; 0 none
 find_also = []                      # local refs a lookup by id also searches, never fetched
 tracking_fallback = false           # after a failed fetch, also read refs/remotes/<remote>/... copies
 
 # Watcher-loop choices; the values shown are the defaults.
-fetch_also = []                     # e.g. ["refs/heads/main:refs/ai-git-inbox-read/main"]
+fetch_also = []                     # e.g. ["refs/heads/main:refs/git-inbox-read/main"]
 read_local_first = false            # read this machine's sessions' and broadcast mail first
 ledger_compact_above = 0            # compact delivered.jsonl past this many lines; 0 never
 ledger_compact_keep = 5000

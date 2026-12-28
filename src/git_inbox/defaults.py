@@ -1,7 +1,7 @@
 """The package's own port implementations, so it runs with nothing but git installed.
 
-- Host identity: the config's `host` key (or `AI_GIT_INBOX_HOST`).
-- Session directory: this session's slug from `AI_GIT_INBOX_SESSION`; registered sessions are the
+- Host identity: the config's `host` key (or `GIT_INBOX_HOST`).
+- Session directory: this session's slug from `GIT_INBOX_SESSION`; registered sessions are the
   files `register` writes under `<state_dir>/sessions/`; a session is live while its registered
   process id runs (a registration with no process id counts as live). With
   `tmux_session_prefixes` set, each tmux session named `<prefix><slug>` is a live, registered
@@ -29,12 +29,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ai_git_inbox.address import NAME_RE
-from ai_git_inbox.config import Config
-from ai_git_inbox.envelope import Envelope
-from ai_git_inbox.ports import Notice, Ports
+from git_inbox.address import NAME_RE
+from git_inbox.config import Config
+from git_inbox.envelope import Envelope
+from git_inbox.ports import Notice, Ports
 
-SESSION_ENV = "AI_GIT_INBOX_SESSION"
+SESSION_ENV = "GIT_INBOX_SESSION"
 LAYER_HOOK = "hook"
 _SAFE = re.compile(r"[^A-Za-z0-9._:-]")
 TMUX_TIMEOUT_S = 5

@@ -3,15 +3,15 @@
 ## Install
 
 ```sh
-uv tool install ai-git-inbox
-ai-git-inbox --help
+uv tool install git-inbox
+git-inbox --help
 ```
 
 For Claude Code, add the plugin too:
 
 ```sh
-claude plugin marketplace add sergeiwallace/ai-git-inbox
-claude plugin install ai-git-inbox@ai-git-inbox
+claude plugin marketplace add sergeiware/git-inbox
+claude plugin install git-inbox@git-inbox
 ```
 
 Codex and Gemini CLI users can paste `templates/AGENTS.md` or `templates/GEMINI.md` into their
@@ -19,23 +19,23 @@ instructions file.
 
 ## Set up a repository
 
-Every machine shares one git remote. Copy `templates/ai-git-inbox.toml` to the repository root
-as `ai-git-inbox.toml`, list the hosts in `machines`, and set each machine's own id where it
-runs, for example with `AI_GIT_INBOX_HOST=example-host-a`. Each session names itself with
-`AI_GIT_INBOX_SESSION` and registers so the watcher can deliver to it:
+Every machine shares one git remote. Copy `templates/git-inbox.toml` to the repository root
+as `git-inbox.toml`, list the hosts in `machines`, and set each machine's own id where it
+runs, for example with `GIT_INBOX_HOST=example-host-a`. Each session names itself with
+`GIT_INBOX_SESSION` and registers so the watcher can deliver to it:
 
 ```sh
-export AI_GIT_INBOX_SESSION=example-alpha
-ai-git-inbox register
+export GIT_INBOX_SESSION=example-alpha
+git-inbox register
 ```
 
 ## Send
 
 ```sh
-ai-git-inbox send --to example-beta@example-host-b --re "review the parser" --body "see the PR"
+git-inbox send --to example-beta@example-host-b --re "review the parser" --body "see the PR"
 ```
 
-The message is committed to `refs/heads/ai-git-inbox/<this host>` by plumbing and pushed as a
+The message is committed to `refs/heads/git-inbox/<this host>` by plumbing and pushed as a
 fast-forward; your branch, index and working tree are not touched. The command prints a
 `verify:` line that shows the file on the remote. A send that could not be confirmed is
 journaled and reported `queued`; `watch` resends it, so do not send it again.
@@ -58,8 +58,8 @@ know is refused (exit 5, `unknown-session`) unless you pass `--allow-unknown-ses
 Run the watcher on each machine:
 
 ```sh
-ai-git-inbox watch            # polls every poll_interval_s (never more often than 15 s)
-ai-git-inbox watch --once     # one poll
+git-inbox watch            # polls every poll_interval_s (never more often than 15 s)
+git-inbox watch --once     # one poll
 ```
 
 Each poll fetches every host's ref, writes one notice per matched session, holds a message from
@@ -83,7 +83,7 @@ since its records may be gone), the pending clock (`pending_clock`), a strict de
 its fallback (`delivery_strict`, `delivery_default`), delivering an over-cap body
 (`oversize = "deliver"`), and leaving the held and status records to the caller (`write_held`,
 `write_status`; the poll report's `held` list and `Watcher.status()` carry them).
-`templates/ai-git-inbox.toml` lists each key with its default.
+`templates/git-inbox.toml` lists each key with its default.
 
 A tool that runs its own loop over the same `delivered.jsonl` can open it as `watch.Ledger` with
 its own choices instead of writing a second ledger reader. By default a lock wait lasts 10 s and
@@ -97,16 +97,16 @@ ledger raises and its words. `lock_reads` makes `read`, `records` and `sliced` t
 line, the fsync call and the file's permission bits. `compact_above` and `compact_keep` set the
 compaction bounds `compact()` uses when the call names none.
 
-The plugin's hook prints a session's notices (`ai-git-inbox notices`). Then:
+The plugin's hook prints a session's notices (`git-inbox notices`). Then:
 
 ```sh
-ai-git-inbox inbox                  # this session's messages and their state
-ai-git-inbox read <id>              # print it and record a read receipt (alias: mark-read)
-ai-git-inbox take <id>              # take its ACTIONS (needs an action-provider adapter)
-ai-git-inbox settle <id>            # return it: its actions need nothing from you
-ai-git-inbox status <id>            # each recipient's state, from any machine
-ai-git-inbox confirm <id>           # as the sender, confirm a take
-ai-git-inbox whoami                 # the address this session sends as
+git-inbox inbox                  # this session's messages and their state
+git-inbox read <id>              # print it and record a read receipt (alias: mark-read)
+git-inbox take <id>              # take its ACTIONS (needs an action-provider adapter)
+git-inbox settle <id>            # return it: its actions need nothing from you
+git-inbox status <id>            # each recipient's state, from any machine
+git-inbox confirm <id>           # as the sender, confirm a take
+git-inbox whoami                 # the address this session sends as
 ```
 
 `take --action ID@REPO` (repeatable) takes only those actions, and `--keep-status` records an
@@ -115,7 +115,7 @@ writing it; one it cannot settle refuses the settle, and `--left-unassigned <rea
 an action deliberately left unassigned.
 
 `parse <files>` parses files on disk; `parse --source <inbox>` reads the fetched inbox refs
-(the source name is the last part of `inbox_ref_prefix`, `ai-git-inbox` by default) and
+(the source name is the last part of `inbox_ref_prefix`, `git-inbox` by default) and
 `parse --source main` the remote's main branch. With `--source`, `--to-slug` keeps one
 recipient's directory and `--since-hours` the files stamped that recently. `match` probes this
 host's session directory when `--live` is not given.
@@ -145,10 +145,10 @@ extracted from printed, for callers that parse it:
 | `parse --source <inbox>` | fetches, then reads the fetched inbox refs | reads the remote-tracking `refs/remotes/<remote>/<inbox>/*` a plain `git fetch` left, without fetching; each record's `source` is the ref without `refs/remotes/` |
 | `match` text line | `b=direct, c=broadcast` | `<machine>: direct b; broadcast c; pending -` |
 | `status` of an id on no fetched ref | exit 7 at `tip` | exit 0, `found: false`, with `fetch` (`fetch failed (<reason>)` when it failed) and `last_watcher_fetch_at` |
-| `send` | the core send path; `{"state", "sent", "id", "rung", ...}` | `ai_git_inbox.hosted`'s send steps in the `git-inbox` CLI's order, each host step a port (`docs/ports.md`): every refusal's detail starts `<reason>: `; an action refusal is `{"sent": false, "refused", "action", "detail"}`; a dry run is `{"sent": false, "dry_run": true, "id", "path", "text"}`; a send prints the sender's outcome record, `queued` (exit 0) when the journal holds an unlanded message, and `state: failed` (exit 1) when neither landed nor journaled |
+| `send` | the core send path; `{"state", "sent", "id", "rung", ...}` | `git_inbox.hosted`'s send steps in the `git-inbox` CLI's order, each host step a port (`docs/ports.md`): every refusal's detail starts `<reason>: `; an action refusal is `{"sent": false, "refused", "action", "detail"}`; a dry run is `{"sent": false, "dry_run": true, "id", "path", "text"}`; a send prints the sender's outcome record, `queued` (exit 0) when the journal holds an unlanded message, and `state: failed` (exit 1) when neither landed nor journaled |
 | `read`, `mark-read` with a `Reads` adapter | the package's read | its steps in the `git-inbox` CLI's order: one indented list of `{id, ok, refused, detail, already_marked, has_actions, text}` in `--json`, else each text and `<verb> refused at <step>: <detail>`; the adapter's last step sets the exit |
 | `inbox` with an `InboxListing` adapter | the package's inbox | the listing's rows as one indented list, or `<state>  <id>  <location>` per row; exit 1 with `{"ok": false, "error"}` when it cannot list |
-| `take`, `settle`, `confirm` | `lifecycle`'s steps; one receipt commit per recipient | `ai_git_inbox.hosted`'s steps in the `git-inbox` CLI's order, each host step a port (`docs/ports.md`): an unread recipient refuses at `state` with `<refusal> (state <label>)`, every receipt lands in one commit, and each prints `<event> <id> for <recipient>; verify: git show <remote>/<ref>:<path>` (`{"ok", "receipts", "pending", "reason"}` in `--json`; exit 1 while pending) |
+| `take`, `settle`, `confirm` | `lifecycle`'s steps; one receipt commit per recipient | `git_inbox.hosted`'s steps in the `git-inbox` CLI's order, each host step a port (`docs/ports.md`): an unread recipient refuses at `state` with `<refusal> (state <label>)`, every receipt lands in one commit, and each prints `<event> <id> for <recipient>; verify: git show <remote>/<ref>:<path>` (`{"ok", "receipts", "pending", "reason"}` in `--json`; exit 1 while pending) |
 
 ## Exit codes
 

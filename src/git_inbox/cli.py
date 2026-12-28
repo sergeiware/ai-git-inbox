@@ -1,4 +1,4 @@
-"""ai-git-inbox: send, read and track messages between AI sessions, carried by git refs.
+"""git-inbox: send, read and track messages between AI sessions, carried by git refs.
 
 Exit codes: 0 done (a send that is queued for the drain also exits 0 with `"state": "queued"`);
 1 a git or store step failed, or a send is neither landed nor queued; 2 usage; 5 refused before
@@ -24,14 +24,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ai_git_inbox import __version__, daemon, defaults, gitrun, hosted, lifecycle, watch
-from ai_git_inbox import config as config_mod
-from ai_git_inbox import receipts as rc
-from ai_git_inbox import state as rs
-from ai_git_inbox.address import WILDCARD, Address, AddressError, format_addresses, parse_addresses
-from ai_git_inbox.config import Config
-from ai_git_inbox.core import Core
-from ai_git_inbox.envelope import (
+from git_inbox import __version__, daemon, defaults, gitrun, hosted, lifecycle, watch
+from git_inbox import config as config_mod
+from git_inbox import receipts as rc
+from git_inbox import state as rs
+from git_inbox.address import WILDCARD, Address, AddressError, format_addresses, parse_addresses
+from git_inbox.config import Config
+from git_inbox.core import Core
+from git_inbox.envelope import (
     ACTIONS_NOTE_ASSIGNED_ALLOWED,
     EnvelopeError,
     SendRefused,
@@ -42,7 +42,7 @@ from ai_git_inbox.envelope import (
     parse_envelope,
     read_deny_literals,
 )
-from ai_git_inbox.ports import (
+from git_inbox.ports import (
     STATE_QUEUED,
     STATE_SENT,
     STATE_UNSENT,
@@ -51,8 +51,8 @@ from ai_git_inbox.ports import (
     Ports,
     StoreReadError,
 )
-from ai_git_inbox.store import GitStore, InboxFile
-from ai_git_inbox.watch import LedgerUnreadable, Watcher
+from git_inbox.store import GitStore, InboxFile
+from git_inbox.watch import LedgerUnreadable, Watcher
 
 EXIT_OK = 0
 EXIT_FAILED = 1
@@ -210,7 +210,7 @@ def _me_or_refuse(app: App, args: argparse.Namespace) -> Address | int:
         return _refuse(
             args,
             "sender-unresolved",
-            "set this host's id (`host` in ai-git-inbox.toml or AI_GIT_INBOX_HOST) and this "
+            "set this host's id (`host` in git-inbox.toml or GIT_INBOX_HOST) and this "
             f"session's name ({defaults.SESSION_ENV})",
         )
     return me
@@ -813,7 +813,7 @@ def match_command(app: App, args: argparse.Namespace) -> int:
         return _refuse(
             args,
             "machine-unresolved",
-            "set `host` in ai-git-inbox.toml or AI_GIT_INBOX_HOST, or pass --machine",
+            "set `host` in git-inbox.toml or GIT_INBOX_HOST, or pass --machine",
         )
     registered = [s for s in (args.registered or "").split(",") if s]
     result = match_recipients(
@@ -1104,7 +1104,7 @@ def _write_receipts(app: App, args: argparse.Namespace, records: list[Any]) -> i
 
 
 def _git_inbox_lifecycle(app: App, args: argparse.Namespace, verb: str) -> int:
-    """`take`, `settle` or `confirm` in the `hosted` dialect (`ai_git_inbox.hosted`)."""
+    """`take`, `settle` or `confirm` in the `hosted` dialect (`git_inbox.hosted`)."""
     disagreements: list[tuple[str, Any]] = []
     try:
         if verb == "take":
@@ -1222,9 +1222,7 @@ def confirm_command(app: App, args: argparse.Namespace) -> int:
 def watch_command(app: App, args: argparse.Namespace) -> int:
     watcher = Watcher(store=app.store, config=app.config, ports=app.ports, drain=app.core.drain)
     if not app.config.host:
-        return _refuse(
-            args, "host-unresolved", "set `host` in ai-git-inbox.toml or AI_GIT_INBOX_HOST"
-        )
+        return _refuse(args, "host-unresolved", "set `host` in git-inbox.toml or GIT_INBOX_HOST")
 
     def report(poll: Any) -> None:
         _emit(
@@ -1282,7 +1280,7 @@ def notices_command(app: App, args: argparse.Namespace) -> int:
 
 def build_parser(config: Config = config_mod.DEFAULTS) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog=PROGRAM, description=__doc__.split("\n")[0])
-    parser.add_argument("--version", action="version", version=f"ai-git-inbox {__version__}")
+    parser.add_argument("--version", action="version", version=f"git-inbox {__version__}")
     parser.add_argument("--repo", type=Path, default=None, help="the git checkout (default: cwd)")
     sub = parser.add_subparsers(dest="verb", required=True, metavar="{" + ",".join(VERBS) + "}")
 

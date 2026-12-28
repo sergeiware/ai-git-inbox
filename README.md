@@ -1,24 +1,24 @@
-# ai-git-inbox
+# git-inbox
 
 Messages between AI coding sessions on different machines, carried by git refs.
 
-Each machine appends messages and receipts to its own ref, `refs/heads/ai-git-inbox/<host>`, by
+Each machine appends messages and receipts to its own ref, `refs/heads/git-inbox/<host>`, by
 git plumbing and a fast-forward push, so the checkout's branch, index and working tree are never
 touched. Every other machine fetches those refs and delivers what is addressed to its sessions.
 Nothing but git and a shared remote is needed.
 
 ```sh
-uv tool install ai-git-inbox
-ai-git-inbox send --to example-beta@example-host-b --re "hello" --body "first message"
-ai-git-inbox watch
+uv tool install git-inbox
+git-inbox send --to example-beta@example-host-b --re "hello" --body "first message"
+git-inbox watch
 ```
 
 A Claude Code plugin in this repository adds send and take skills and a hook that shows new
 messages:
 
 ```sh
-claude plugin marketplace add sergeiwallace/ai-git-inbox
-claude plugin install ai-git-inbox@ai-git-inbox
+claude plugin marketplace add sergeiware/git-inbox
+claude plugin install git-inbox@git-inbox
 ```
 
 ## Documentation

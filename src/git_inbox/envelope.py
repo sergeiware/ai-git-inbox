@@ -17,7 +17,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from ai_git_inbox.address import (
+from git_inbox.address import (
     NAME,
     NAME_RE,
     WILDCARD,
@@ -27,7 +27,7 @@ from ai_git_inbox.address import (
     parse_address,
     parse_addresses,
 )
-from ai_git_inbox.config import Layout
+from git_inbox.config import Layout
 
 DEFAULT_LAYOUT = Layout()
 DEFAULT_MAX_BYTES = 4096

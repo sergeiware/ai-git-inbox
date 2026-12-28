@@ -5,7 +5,7 @@ default for each port it can run alone with. A port with neither a supplied impl
 default raises `PortMissing`, naming the port, before any write. A default that refuses a
 capability refuses before any side effect and says so.
 
-Supply an adapter in `ai-git-inbox.toml`:
+Supply an adapter in `git-inbox.toml`:
 
 ```toml
 [adapters]
@@ -18,9 +18,9 @@ adapter can replace this way are `actions`, `evidence`, `commands`, `hold`, `ses
 
 | Port | Answers | Package default |
 |---|---|---|
-| `ConfigSource` | the resolved config | `ai-git-inbox.toml` at the repo root, then `AI_GIT_INBOX_<KEY>` env overrides |
-| `HostIdentity` | this host's id | the `host` key (`AI_GIT_INBOX_HOST`) |
-| `SessionDirectory` | this session's name, live and registered sessions | `AI_GIT_INBOX_SESSION`; registration files written by `ai-git-inbox register`; with `tmux_session_prefixes` set, each tmux session named `<prefix><slug>` (longest prefix wins) |
+| `ConfigSource` | the resolved config | `git-inbox.toml` at the repo root, then `GIT_INBOX_<KEY>` env overrides |
+| `HostIdentity` | this host's id | the `host` key (`GIT_INBOX_HOST`) |
+| `SessionDirectory` | this session's name, live and registered sessions | `GIT_INBOX_SESSION`; registration files written by `git-inbox register`; with `tmux_session_prefixes` set, each tmux session named `<prefix><slug>` (longest prefix wins) |
 | `GitRunner` | bounded git calls | subprocess git with a timeout and no prompts |
 | `DeliveryLayer` (ordered) | puts a notice in front of a session | the file-marker layer (`hook`), read by the plugin's hook |
 | `HoldPolicy` | whether a target must be held | `allow_senders` patterns |
@@ -109,7 +109,7 @@ host's ref into `<read_namespace>*` once per process. Each read's git call is bo
 Every store adapter runs the same suite by subclassing it:
 
 ```python
-from ai_git_inbox.testing.conformance import StoreConformance, StorePair
+from git_inbox.testing.conformance import StoreConformance, StorePair
 
 
 class TestMyStore(StoreConformance):

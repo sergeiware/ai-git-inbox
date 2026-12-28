@@ -34,7 +34,7 @@ GIT_LOCAL_ENV = subprocess.run(
 ).stdout.split()
 
 
-BLOCKED_REMOTE = "/nonexistent/ai-git-inbox-tests-reach-no-real-remote"
+BLOCKED_REMOTE = "/nonexistent/git-inbox-tests-reach-no-real-remote"
 
 
 def _checkout_origin() -> str:

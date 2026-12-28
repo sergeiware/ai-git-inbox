@@ -16,19 +16,19 @@ from pathlib import Path
 import pytest
 from conftest import git
 
-from ai_git_inbox import cli, defaults
-from ai_git_inbox.address import Address
-from ai_git_inbox.config import Config
-from ai_git_inbox.envelope import build_message, is_message_path
-from ai_git_inbox.journal import DELIVERED
-from ai_git_inbox.ports import CommandResult, Ports
-from ai_git_inbox.store import GitStore
-from ai_git_inbox.watch import Ledger, LedgerUnreadable, Watcher, delivery_layers
+from git_inbox import cli, defaults
+from git_inbox.address import Address
+from git_inbox.config import Config
+from git_inbox.envelope import build_message, is_message_path
+from git_inbox.journal import DELIVERED
+from git_inbox.ports import CommandResult, Ports
+from git_inbox.store import GitStore
+from git_inbox.watch import Ledger, LedgerUnreadable, Watcher, delivery_layers
 
 ALPHA = Address("example-alpha", "example-host-a")
 HOST_B = "example-host-b"
 NOW = dt.datetime.now(dt.UTC).replace(microsecond=0)
-MAIN_READ = "refs/ai-git-inbox-read/main"
+MAIN_READ = "refs/git-inbox-read/main"
 
 
 def _send(repo, tmp_path, to, *, re="hi", body="hello\n", now=NOW, **cfg):
@@ -122,7 +122,7 @@ def test_given_a_corrupt_ledger_when_the_watch_command_runs_then_it_exits_1_nami
     state = tmp_path / "sb"
     state.mkdir()
     (state / DELIVERED).write_text('{"id": "m-1"}\n{oops\n{"id": "m-2"}\n')
-    env = {"AI_GIT_INBOX_HOST": HOST_B, "AI_GIT_INBOX_STATE_DIR": str(state)}
+    env = {"GIT_INBOX_HOST": HOST_B, "GIT_INBOX_STATE_DIR": str(state)}
     code = cli.main(["--repo", str(clone_b), "watch", "--once"], env=env)
     assert code == 1
     assert "unreadable (line 2 is not JSON); the watcher stopped" in capsys.readouterr().err
@@ -240,7 +240,7 @@ def test_given_per_target_records_when_folded_then_each_pair_is_kept_apart(tmp_p
 def test_given_fetch_also_main_when_polled_then_a_message_in_mains_tree_is_delivered(
     clone_a, clone_b, tmp_path
 ):
-    path = ".ai-git-inbox/example-beta/2026-12-12T083005Z-from-example-alpha.md"
+    path = ".git-inbox/example-beta/2026-12-12T083005Z-from-example-alpha.md"
     text = f"FROM: {ALPHA}\nTO: example-beta@{HOST_B}\nRE: legacy\nID: legacy-1\n\nhello\n"
     _on_main(clone_a, path, text)
 
@@ -354,7 +354,7 @@ def test_given_oversize_deliver_when_a_body_is_over_the_cap_then_it_is_delivered
 def test_given_a_machine_command_with_no_sender_when_every_sender_is_admitted_then_it_is_refused(
     clone_a, clone_b, tmp_path
 ):
-    path = ".ai-git-inbox/_broadcast/2026-12-12T083005Z-from-unknown.md"
+    path = ".git-inbox/_broadcast/2026-12-12T083005Z-from-unknown.md"
     _on_main(clone_a, path, f"TO: *@{HOST_B}\nRE: session: relaunch\nID: cmd-1\n\nrelaunch x\n")
     handler = _Handler()
     watcher = _watcher(
@@ -369,16 +369,16 @@ def test_given_a_machine_command_with_no_sender_when_every_sender_is_admitted_th
 @pytest.mark.parametrize(
     ("path", "message"),
     [
-        (".ai-git-inbox/a/2026-12-12T083005Z-from-w.md", True),
-        (".ai-git-inbox/_broadcast/2026-12-12T083005Z-from-w.md", True),
-        (".ai-git-inbox/2026-12-12T0830Z-legacy.md", True),
-        (".ai-git-inbox/README.md", False),
-        (".ai-git-inbox/a/README.md", False),
-        (".ai-git-inbox/_heartbeat/h.md", False),
-        (".ai-git-inbox/_receipts/2026-12-12/m/example-beta@example-host-b.read.md", False),
-        (".ai-git-inbox/a/notes.txt", False),
-        (".ai-git-inbox", False),
-        ("other/.ai-git-inbox/a/x.md", False),
+        (".git-inbox/a/2026-12-12T083005Z-from-w.md", True),
+        (".git-inbox/_broadcast/2026-12-12T083005Z-from-w.md", True),
+        (".git-inbox/2026-12-12T0830Z-legacy.md", True),
+        (".git-inbox/README.md", False),
+        (".git-inbox/a/README.md", False),
+        (".git-inbox/_heartbeat/h.md", False),
+        (".git-inbox/_receipts/2026-12-12/m/example-beta@example-host-b.read.md", False),
+        (".git-inbox/a/notes.txt", False),
+        (".git-inbox", False),
+        ("other/.git-inbox/a/x.md", False),
         ("x.md", False),
     ],
 )
@@ -394,7 +394,7 @@ def test_given_another_holder_of_the_ledger_lock_when_appending_then_it_waits_fo
     import threading
     import time
 
-    from ai_git_inbox.journal import Spool
+    from git_inbox.journal import Spool
 
     path = tmp_path / DELIVERED
     held, released = threading.Event(), []
@@ -415,7 +415,7 @@ def test_given_another_holder_of_the_ledger_lock_when_appending_then_it_waits_fo
 
 
 def test_given_the_ledger_lock_held_past_the_wait_when_locking_then_it_refuses(tmp_path):
-    from ai_git_inbox.journal import LockBusy, Spool
+    from git_inbox.journal import LockBusy, Spool
 
     path = tmp_path / DELIVERED
     with (

@@ -25,9 +25,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ai_git_inbox.address import format_addresses
-from ai_git_inbox.config import Layout
-from ai_git_inbox.envelope import (
+from git_inbox.address import format_addresses
+from git_inbox.config import Layout
+from git_inbox.envelope import (
     DEFAULT_LAYOUT,
     Envelope,
     EnvelopeError,
@@ -37,11 +37,11 @@ from ai_git_inbox.envelope import (
     retention_stamp,
     utcnow,
 )
-from ai_git_inbox.gitrun import GitResult, GitRunner, refusal_reason, run_git
+from git_inbox.gitrun import GitResult, GitRunner, refusal_reason, run_git
 
 DEFAULT_SEND_LOCK_TIMEOUT_S = 20.0
 DEFAULT_SEND_PUSH_ATTEMPTS = 6
-DEFAULT_SEND_LOCK_NAME = "ai-git-inbox-send"
+DEFAULT_SEND_LOCK_NAME = "git-inbox-send"
 _SEND_LOCK_POLL_S = 0.05
 _SEND_RETRY_BASE_S = 0.2
 _SEND_RETRY_CAP_S = 4.0
@@ -165,11 +165,11 @@ class InboxSender:
     repo: Path
     machine: str
     remote: str = "origin"
-    ref_prefix: str = "refs/heads/ai-git-inbox/"
-    read_namespace: str = "refs/ai-git-inbox/"
+    ref_prefix: str = "refs/heads/git-inbox/"
+    read_namespace: str = "refs/git-inbox/"
     retention_days: int | None = 30
     layout: Layout = DEFAULT_LAYOUT
-    subject_prefix: str = "ai-git-inbox"
+    subject_prefix: str = "git-inbox"
     trailers: tuple[str, ...] = ()
     push_attempts: int = DEFAULT_SEND_PUSH_ATTEMPTS
     lock_timeout_s: float = DEFAULT_SEND_LOCK_TIMEOUT_S

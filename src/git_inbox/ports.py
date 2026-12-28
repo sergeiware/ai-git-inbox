@@ -11,10 +11,10 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from ai_git_inbox.address import Address
-from ai_git_inbox.config import Config
-from ai_git_inbox.envelope import Action, Envelope, Message
-from ai_git_inbox.state import Found, RecipientRecord, RecipientView
+from git_inbox.address import Address
+from git_inbox.config import Config
+from git_inbox.envelope import Action, Envelope, Message
+from git_inbox.state import Found, RecipientRecord, RecipientView
 
 MACHINE_TARGET = "__machine__"
 

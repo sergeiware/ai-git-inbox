@@ -21,15 +21,15 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from ai_git_inbox import defaults, journal, lifecycle
-from ai_git_inbox import receipts as rc
-from ai_git_inbox import state as rs
-from ai_git_inbox.address import Address, parse_addresses
-from ai_git_inbox.envelope import Action, Envelope, Message, SendRefused, build_message, utcnow
-from ai_git_inbox.lifecycle import StepRefused
-from ai_git_inbox.ports import PortMissing, Resolved, StoredMessage
-from ai_git_inbox.sender import SendOutcome
-from ai_git_inbox.store import addressed_to
+from git_inbox import defaults, journal, lifecycle
+from git_inbox import receipts as rc
+from git_inbox import state as rs
+from git_inbox.address import Address, parse_addresses
+from git_inbox.envelope import Action, Envelope, Message, SendRefused, build_message, utcnow
+from git_inbox.lifecycle import StepRefused
+from git_inbox.ports import PortMissing, Resolved, StoredMessage
+from git_inbox.sender import SendOutcome
+from git_inbox.store import addressed_to
 
 STEP_STATE = "state"
 
@@ -45,7 +45,7 @@ class PackageIdentities:
         if me is None:
             raise SendRefused(
                 "sender-unresolved",
-                "set this host's id (`host` in ai-git-inbox.toml or AI_GIT_INBOX_HOST) and this "
+                "set this host's id (`host` in git-inbox.toml or GIT_INBOX_HOST) and this "
                 f"session's name ({defaults.SESSION_ENV})",
             )
         return me

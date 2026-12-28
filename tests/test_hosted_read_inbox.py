@@ -11,9 +11,9 @@ import pytest
 from test_cli import HOST_A, _env
 from test_hosted_lifecycle import _app, _run
 
-from ai_git_inbox.envelope import SendRefused
-from ai_git_inbox.lifecycle import StepRefused
-from ai_git_inbox.ports import ListingUnreadable
+from git_inbox.envelope import SendRefused
+from git_inbox.lifecycle import StepRefused
+from git_inbox.ports import ListingUnreadable
 
 
 @dataclass(frozen=True)
@@ -172,8 +172,8 @@ class Listing:
         if self.failure is not None:
             raise self.failure
         return [
-            {"id": "x1", "state": "unread", "location": "refs/ai-git-inbox/h:a.md"},
-            {"id": "x2", "state": "taken", "location": "refs/ai-git-inbox/h:b.md"},
+            {"id": "x1", "state": "unread", "location": "refs/git-inbox/h:a.md"},
+            {"id": "x2", "state": "taken", "location": "refs/git-inbox/h:b.md"},
         ]
 
 
@@ -188,7 +188,7 @@ def test_given_an_inbox_listing_when_inbox_runs_then_its_rows_print_as_a_list_or
     assert code == 0 and out.startswith("[\n  {")
     assert [row["id"] for row in json.loads(out)] == ["x1", "x2"]
     assert text[1] == (
-        "unread     x1  refs/ai-git-inbox/h:a.md\ntaken      x2  refs/ai-git-inbox/h:b.md\n"
+        "unread     x1  refs/git-inbox/h:a.md\ntaken      x2  refs/git-inbox/h:b.md\n"
     )
 
 

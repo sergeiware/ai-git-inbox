@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v ai-git-inbox >/dev/null 2>&1 && ai-git-inbox notices || true"
+            "command": "command -v git-inbox >/dev/null 2>&1 && git-inbox notices || true"
           }
         ]
       }
@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v ai-git-inbox >/dev/null 2>&1 && ai-git-inbox notices || true"
+            "command": "command -v git-inbox >/dev/null 2>&1 && git-inbox notices || true"
           }
         ]
       }
