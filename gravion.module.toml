@@ -1,0 +1,44 @@
+schema_version = "1.1"
+name = "git-inbox"
+version = "0.2.1"
+description = "Messages between AI coding sessions on different machines, carried by git refs"
+owned_packages = ["git_inbox"]
+supported_os = ["linux", "macos", "windows"]
+
+[health]
+command = ["git-inbox", "--version"]
+timeout_seconds = 10
+
+[events]
+emits = ["gravion.git_inbox.message.sent", "gravion.git_inbox.message.read"]
+
+[interfaces.cli]
+command = "git-inbox"
+verbs = ["send", "parse", "match", "inbox", "status", "read", "mark-read", "take", "settle", "confirm", "watch", "register", "notices", "whoami"]
+supports_json = true
+version_flag = "--version"
+
+[interfaces.cli.exit_codes]
+0 = "ok"
+1 = "failed"
+2 = "usage_error"
+5 = "refused"
+6 = "action_refused"
+7 = "step_refused"
+
+[interfaces.mcp]
+enabled = false
+transport = "none"
+tools = []
+
+[interfaces.api]
+kind = "python-protocol"
+api_version = "1.0.0"
+entrypoint = "git_inbox.gravion_module:get_api"
+
+[interfaces.schemas]
+schema_dialect = "https://json-schema.org/draft/2020-12/schema"
+event_envelope = "cloudevents-1.0"
+
+[interfaces.schemas.outputs]
+message_envelope = "schemas/message-envelope.schema.json"

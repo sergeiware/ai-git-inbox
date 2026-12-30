@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "git-inbox"
-version = "0.2.0"
+version = "0.2.1"
 description = "Messages between AI coding sessions on different machines, carried by git refs"
 readme = "README.md"
 license = "Apache-2.0"
@@ -24,11 +24,17 @@ Repository = "https://github.com/sergeiware/git-inbox"
 [project.scripts]
 git-inbox = "git_inbox.cli:main"
 
+[project.entry-points."gravion.modules"]
+git-inbox = "git_inbox.gravion_module:get_manifest"
+
 [dependency-groups]
 dev = ["pytest>=8", "pytest-xdist>=3", "ruff>=0.8"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/git_inbox"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"gravion.module.toml" = "git_inbox/gravion.module.toml"
 
 [tool.hatch.build.targets.sdist]
 exclude = ["docs/evidence/**/*.png"]
