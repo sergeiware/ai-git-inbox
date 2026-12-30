@@ -60,3 +60,11 @@ class = "documentation"
 [[entry]]
 path = "docs/evidence/**"
 class = "documentation"
+
+[[entry]]
+path = "gravion.module.toml"
+class = "build-release-metadata"
+
+[[entry]]
+path = "schemas/**"
+class = "package-source"
