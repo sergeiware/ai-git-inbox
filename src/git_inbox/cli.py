@@ -29,6 +29,7 @@ from git_inbox import config as config_mod
 from git_inbox import receipts as rc
 from git_inbox import state as rs
 from git_inbox.address import WILDCARD, Address, AddressError, format_addresses, parse_addresses
+from git_inbox.approval_proof import mark_if_unproved, missing_approval_proof
 from git_inbox.config import Config
 from git_inbox.core import Core
 from git_inbox.envelope import (
@@ -1053,13 +1054,20 @@ def read_command(app: App, args: argparse.Namespace) -> int:
             continue
         defaults.clear_notice(app.config.state_path, me.slug, message_id)
         text = stored.envelope.body
-        record = {**_envelope_record(stored.envelope), "body": text, "receipt": receipt}
-        _emit(
-            args,
-            record,
+        unproved = bool(missing_approval_proof(stored.envelope.re, text))
+        rendered = mark_if_unproved(
+            stored.envelope.re,
+            text,
             f"--- {message_id} from {stored.envelope.from_}: "
             f"{stored.envelope.re}\n{text}" + ("" if receipt else "(already read)"),
         )
+        record = {
+            **_envelope_record(stored.envelope),
+            "body": text,
+            "receipt": receipt,
+            "unproved_approval": unproved,
+        }
+        _emit(args, record, rendered)
     return code
 
 

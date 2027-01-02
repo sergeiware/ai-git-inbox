@@ -27,6 +27,7 @@ from git_inbox.address import (
     parse_address,
     parse_addresses,
 )
+from git_inbox.approval_proof import missing_approval_proof
 from git_inbox.config import Layout
 
 DEFAULT_LAYOUT = Layout()
@@ -484,6 +485,13 @@ def build_message(
     shape = secret_shape(f"{re}\n{body}", deny_literals)
     if shape is not None:
         raise SendRefused("secret-shape", f"the message matches the {shape} pattern class")
+    missing_proof = missing_approval_proof(re, body)
+    if missing_proof:
+        raise SendRefused(
+            "unproved-approval",
+            "approval claim requires the owner's exact quote, time (YYYY-MM-DD), "
+            f"and source location (missing: {', '.join(missing_proof)})",
+        )
     if message_id is not None and not ID_RE.match(message_id):
         raise SendRefused(
             "malformed-id", f"--id {message_id!r} carries a character outside [A-Za-z0-9._:-]"
