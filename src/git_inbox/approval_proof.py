@@ -14,8 +14,15 @@ _NEGATED_APPROVAL_RE = re.compile(
     r"no|not|never|without|unproved|unproven|missing|lack(?:s|ing)?|"
     r"needs?|need(?:ed|ing)?|wait(?:s|ing)?\s+(?:on|for)|pending|"
     r"request(?:s|ed|ing)?|ask(?:s|ed|ing)?\s+for|await(?:s|ing)?|require(?:s|d|ing)?"
-    r")\s+(?:an?\s+)?(?:owner|user|human)\s+"
+    r")\s+(?:(?:an?|the)\s+)?(?:"
+    r"(?:owner|user|human)\s+"
     r"(?:approval|sign[- ]?off|go[- ]ahead|green[- ]?light|authorization|authorisation)"
+    r"|approval\s+(?:from|by)\s+(?:the\s+)?(?:owner|user|human)"
+    r")"
+    r"|\b(?:owner|user|human)\s+"
+    r"(?:approval|sign[- ]?off|go[- ]ahead|green[- ]?light|authorization|authorisation)"
+    r"\s+(?:is|remains|was)\s+(?:still\s+)?"
+    r"(?:pending|needed|required|missing|unproved|unproven|awaited|not\s+(?:yet\s+)?given)"
     r"|\b(?:not|never)\s+approved\b"
     r"|\bunproved\s+approval\b",
     re.IGNORECASE,
